@@ -1,0 +1,2560 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StageChord Pro — ChartBuilder Studio & MIDI Stage Engine</title>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- jsPDF for Single Song & Setbook PDF Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- PDF.js for PDF Chord Sheet Import -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            mtBg: '#16191E',
+            mtChrome: '#1E2229',
+            mtToolbar: '#262B33',
+            mtBorder: '#2F3540',
+            mtCyan: '#00AEEF',
+            mtCyanHover: '#0095D9',
+            mtSheetDark: '#12151A',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Studio Graphite Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.28);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 174, 239, 0.55);
+    }
+
+    /* ChordPro Lyric & Chord Token Alignment */
+    .chord-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      margin-bottom: 0.42em;
+      line-height: 1.35;
+    }
+    .chord-segment {
+      display: inline-flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      margin-right: 0.04em;
+      vertical-align: bottom;
+    }
+    .chord-symbol {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 0.9em;
+      line-height: 1.15;
+      padding-right: 0.35em;
+      min-height: 1.2em;
+      user-select: none;
+    }
+    .lyric-text {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      white-space: pre-wrap;
+      line-height: 1.38;
+    }
+
+    /* ChartBuilder Section Block & Color-Coded Accent */
+    .chart-section-block {
+      border-left-width: 4px;
+      border-left-style: solid;
+      padding-left: 1rem;
+      margin-top: 1.25em;
+      margin-bottom: 0.75em;
+      border-radius: 0 0.5rem 0.5rem 0;
+      transition: background-color 0.35s ease, transform 0.25s ease;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .section-highlight-flash {
+      background-color: rgba(0, 174, 239, 0.14) !important;
+    }
+    .section-pill-badge {
+      display: inline-flex;
+      align-items: center;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.68em;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      padding: 0.22em 0.65em;
+      border-radius: 0.4rem;
+      color: #FFFFFF;
+      margin-bottom: 0.55em;
+    }
+
+    /* Multi-column ChartBuilder layout */
+    .chart-two-col {
+      column-count: 2;
+      column-gap: 2.75rem;
+    }
+    @media (max-width: 960px) {
+      .chart-two-col {
+        column-count: 1;
+      }
+    }
+
+    /* Pedal Press Glow Animation (MultiTracks Cyan) */
+    @keyframes pedalFlash {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(0, 174, 239, 0.85); }
+      50% { transform: scale(1.02); box-shadow: 0 0 20px 3px rgba(0, 174, 239, 0.45); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0, 174, 239, 0); }
+    }
+    .pedal-triggered {
+      animation: pedalFlash 0.35s ease-out;
+    }
+
+    /* BPM Beat Pulse */
+    @keyframes beatPulse {
+      0%, 100% { transform: scale(1); opacity: 0.5; }
+      50% { transform: scale(1.35); opacity: 1; }
+    }
+    .beat-active {
+      animation: beatPulse infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-[#16191E] text-[#F8FAFC] font-sans antialiased selection:bg-[#00AEEF] selection:text-white overflow-hidden h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none max-w-sm w-full"></div>
+
+  <!-- Custom Confirm Modal -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-[95] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#1E2229] border border-[#2F3540] rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center border border-amber-500/30">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <h3 id="confirm-title" class="text-lg font-bold text-[#F8FAFC]">Confirm Action</h3>
+      </div>
+      <p id="confirm-message" class="text-sm text-[#94A3B8] mb-6 leading-relaxed">Are you sure you want to proceed?</p>
+      <div class="flex justify-end gap-3">
+        <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl bg-[#262B33] hover:bg-[#2F3540] text-[#F8FAFC] text-sm font-semibold border border-[#2F3540] transition">Cancel</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP STUDIO HEADER BAR (Always Studio Graphite #1E2229) -->
+  <header id="top-navbar" class="h-15 min-h-[60px] border-b border-[#2F3540] bg-[#1E2229] px-3 sm:px-5 flex items-center justify-between gap-2 shrink-0 z-30">
+    <!-- Left: Sidebar Toggle & ChartBuilder Brand -->
+    <div class="flex items-center gap-2.5 sm:gap-3">
+      <button id="toggle-sidebar-btn" title="Toggle Library & Setlists" class="p-2 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-[#F8FAFC] transition">
+        <i data-lucide="panel-left" class="w-4 h-4"></i>
+      </button>
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-[#00AEEF] flex items-center justify-center shadow-lg shadow-[#00AEEF]/20">
+          <i data-lucide="music" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold tracking-tight text-base sm:text-lg text-[#F8FAFC] leading-none">
+              StageChord <span class="text-[#00AEEF]">ChartBuilder</span>
+            </span>
+            <span class="hidden md:inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#00AEEF]/15 text-[#00AEEF] border border-[#00AEEF]/30">
+              Studio Pro
+            </span>
+          </div>
+          <p class="hidden sm:block text-[11px] text-[#94A3B8] leading-tight mt-0.5">Live Charts • Song Map • M-VAVE MIDI Control</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center: Active Setlist Navigation Pill -->
+    <div id="active-setlist-banner" class="hidden lg:flex items-center gap-2 bg-[#262B33] border border-[#2F3540] px-3 py-1.5 rounded-xl">
+      <button id="prev-song-top-btn" title="Previous Song" class="p-1.5 rounded-lg hover:bg-[#2F3540] text-[#94A3B8] hover:text-[#00AEEF] transition">
+        <i data-lucide="skip-back" class="w-3.5 h-3.5"></i>
+      </button>
+      <div class="text-center px-3">
+        <div id="setlist-indicator-name" class="text-[10px] font-bold uppercase tracking-wider text-[#00AEEF]">All Songs Library</div>
+        <div id="setlist-indicator-pos" class="text-xs font-semibold text-[#F8FAFC]">Song 1 of 4</div>
+      </div>
+      <button id="next-song-top-btn" title="Next Song" class="p-1.5 rounded-lg hover:bg-[#2F3540] text-[#94A3B8] hover:text-[#00AEEF] transition">
+        <i data-lucide="skip-forward" class="w-3.5 h-3.5"></i>
+      </button>
+    </div>
+
+    <!-- Right: MIDI Status, Sheet Theme Toggle, Live Stage Mode -->
+    <div class="flex items-center gap-1.5 sm:gap-2.5">
+      <!-- MIDI Status & M-VAVE Config Button -->
+      <button id="open-midi-modal-btn" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] transition text-xs sm:text-sm font-semibold text-[#F8FAFC]">
+        <span id="midi-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+        <span id="midi-status-label" class="hidden sm:inline">M-VAVE / MIDI</span>
+        <i data-lucide="sliders-horizontal" class="w-4 h-4 text-[#00AEEF]"></i>
+      </button>
+
+      <!-- Chart Sheet Theme Toggle: ChartBuilder White (Default) vs Stage Dark -->
+      <button id="theme-toggle-btn" title="Switch Chart Sheet: ChartBuilder White / Stage Dark" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-xs font-bold text-[#F8FAFC] transition">
+        <i id="theme-icon" data-lucide="moon" class="w-4 h-4 text-[#00AEEF]"></i>
+        <span id="theme-label" class="hidden xl:inline">Stage Dark</span>
+      </button>
+
+      <!-- Live Stage Mode Button -->
+      <button id="enter-stage-mode-btn" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#00AEEF] hover:bg-[#0095D9] text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-[#00AEEF]/25 transition">
+        <i data-lucide="maximize-2" class="w-4 h-4"></i>
+        <span>LIVE STAGE</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN THREE-PANEL STUDIO WORKSPACE -->
+  <div class="flex-1 flex overflow-hidden relative bg-[#16191E]">
+
+    <!-- LEFT SIDEBAR: STUDIO GRAPHITE (#1E2229) -->
+    <aside id="left-sidebar" class="w-80 max-w-[85vw] bg-[#1E2229] border-r border-[#2F3540] flex flex-col shrink-0 z-20 transition-all duration-300 absolute md:relative inset-y-0 left-0">
+      <!-- Sidebar Tabs: Songs vs Setlists -->
+      <div class="p-3 border-b border-[#2F3540]">
+        <div class="grid grid-cols-2 gap-1.5 bg-[#16191E] p-1 rounded-xl border border-[#2F3540]">
+          <button id="tab-songs-btn" class="py-2 px-3 rounded-lg text-xs font-bold bg-[#00AEEF] text-white transition flex items-center justify-center gap-1.5">
+            <i data-lucide="music-2" class="w-3.5 h-3.5"></i> Songs (<span id="song-count-badge">4</span>)
+          </button>
+          <button id="tab-playlists-btn" class="py-2 px-3 rounded-lg text-xs font-bold text-[#94A3B8] hover:text-white transition flex items-center justify-center gap-1.5">
+            <i data-lucide="list-music" class="w-3.5 h-3.5"></i> Setlists (<span id="playlist-count-badge">2</span>)
+          </button>
+        </div>
+      </div>
+
+      <!-- SONGS TAB CONTENT -->
+      <div id="sidebar-songs-view" class="flex-1 flex flex-col overflow-hidden">
+        <!-- Search & New / Import PDF -->
+        <div class="p-3 space-y-2 border-b border-[#2F3540]">
+          <div class="relative">
+            <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]"></i>
+            <input id="song-search-input" type="text" placeholder="Search song, artist, or key..." class="w-full pl-8 pr-3 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-xs text-[#F8FAFC] placeholder-[#94A3B8] focus:outline-none focus:border-[#00AEEF]" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="new-song-btn" class="py-2 px-2.5 rounded-xl bg-[#00AEEF]/15 hover:bg-[#00AEEF]/25 border border-[#00AEEF]/40 text-[#00AEEF] font-bold text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> New Chart
+            </button>
+            <label for="pdf-import-input" class="cursor-pointer py-2 px-2.5 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-[#F8FAFC] font-bold text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="file-up" class="w-3.5 h-3.5 text-[#00AEEF]"></i> Import PDF
+              <input id="pdf-import-input" type="file" accept="application/pdf" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Song List -->
+        <div id="song-list-container" class="flex-1 overflow-y-auto p-2.5 space-y-1.5">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- SETLISTS / PLAYLISTS TAB CONTENT -->
+      <div id="sidebar-playlists-view" class="hidden flex-1 flex flex-col overflow-hidden">
+        <div class="p-3 border-b border-[#2F3540] space-y-2">
+          <div class="flex gap-1.5">
+            <input id="new-playlist-name" type="text" placeholder="New Setlist title..." class="flex-1 px-3 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-xs text-[#F8FAFC] placeholder-[#94A3B8] focus:outline-none focus:border-[#00AEEF]" />
+            <button id="create-playlist-btn" class="px-3 py-2 rounded-xl bg-[#00AEEF] hover:bg-[#0095D9] text-white font-bold text-xs transition flex items-center justify-center">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <button id="use-all-songs-btn" class="w-full py-2 px-3 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-xs text-[#F8FAFC] font-semibold flex items-center justify-between transition">
+            <span class="flex items-center gap-1.5"><i data-lucide="layers" class="w-3.5 h-3.5 text-[#00AEEF]"></i>Play From All Songs</span>
+            <span id="all-songs-active-check" class="text-[#00AEEF] text-[10px] font-extrabold tracking-wider">ACTIVE</span>
+          </button>
+        </div>
+
+        <!-- Playlists List -->
+        <div id="playlist-list-container" class="flex-1 overflow-y-auto p-2.5 space-y-3">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Bottom Data Backup & Setbook Export Footer -->
+      <div class="p-3 border-t border-[#2F3540] bg-[#16191E]/60 space-y-2">
+        <button id="export-setbook-pdf-btn" class="w-full py-2 px-3 rounded-xl bg-[#00AEEF]/15 hover:bg-[#00AEEF]/25 border border-[#00AEEF]/40 text-[#00AEEF] font-bold text-xs flex items-center justify-center gap-2 transition">
+          <i data-lucide="book-open" class="w-3.5 h-3.5"></i> Export Setlist PDF Book
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="export-json-btn" class="py-1.5 px-2.5 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-[#F8FAFC] font-semibold text-[11px] flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5 text-[#00AEEF]"></i> Save JSON
+          </button>
+          <label for="import-json-input" class="cursor-pointer py-1.5 px-2.5 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-[#F8FAFC] font-semibold text-[11px] flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="upload" class="w-3.5 h-3.5 text-[#00AEEF]"></i> Load JSON
+            <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER STAGE WORKSPACE -->
+    <main id="stage-main-area" class="flex-1 flex flex-col overflow-hidden bg-[#16191E] relative">
+
+      <!-- CHARTBUILDER STUDIO CONTROL TOOLBAR (#262B33) -->
+      <div id="stage-control-ribbon" class="border-b border-[#2F3540] bg-[#262B33] px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 z-10">
+
+        <!-- Left Group: Key / Transpose, Enharmonic, Capo, Commit -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Transpose Controls -->
+          <div class="flex items-center bg-[#1E2229] border border-[#2F3540] rounded-xl p-1">
+            <button id="transpose-down-btn" title="Transpose -1 Semitone" class="w-8 h-7 rounded-lg hover:bg-[#2F3540] text-[#F8FAFC] font-bold transition flex items-center justify-center">
+              <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+            </button>
+            <div class="px-2.5 text-center min-w-[82px]">
+              <div class="text-[9px] uppercase font-bold tracking-wider text-[#94A3B8] leading-none">Key / Shift</div>
+              <div class="text-xs font-extrabold text-[#00AEEF] font-mono mt-0.5">
+                <span id="display-current-key">G</span>
+                <span id="display-transpose-offset" class="text-[#94A3B8] font-normal">(0)</span>
+              </div>
+            </div>
+            <button id="transpose-up-btn" title="Transpose +1 Semitone" class="w-8 h-7 rounded-lg hover:bg-[#2F3540] text-[#F8FAFC] font-bold transition flex items-center justify-center">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <!-- Sharp / Flat Toggle -->
+          <button id="enharmonic-toggle-btn" title="Toggle Sharps (#) vs Flats (b)" class="px-2.5 py-2 rounded-xl bg-[#1E2229] hover:bg-[#2F3540] border border-[#2F3540] text-xs font-mono font-bold text-[#00AEEF] transition">
+            ♯ / ♭
+          </button>
+
+          <!-- Capo Selector -->
+          <div class="flex items-center gap-1.5 bg-[#1E2229] border border-[#2F3540] rounded-xl px-2.5 py-1.5">
+            <span class="text-[11px] font-bold text-[#94A3B8]">Capo</span>
+            <select id="capo-select" class="bg-transparent text-xs font-bold text-[#F8FAFC] focus:outline-none cursor-pointer">
+              <option value="0" class="bg-[#1E2229]">Off</option>
+              <option value="1" class="bg-[#1E2229]">1</option>
+              <option value="2" class="bg-[#1E2229]">2</option>
+              <option value="3" class="bg-[#1E2229]">3</option>
+              <option value="4" class="bg-[#1E2229]">4</option>
+              <option value="5" class="bg-[#1E2229]">5</option>
+              <option value="6" class="bg-[#1E2229]">6</option>
+              <option value="7" class="bg-[#1E2229]">7</option>
+            </select>
+          </div>
+
+          <!-- Commit Key Button -->
+          <button id="commit-transpose-btn" title="Permanently save transposed key to song" class="hidden sm:flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-[#00AEEF]/15 hover:bg-[#00AEEF]/25 border border-[#00AEEF]/40 text-[#00AEEF] text-xs font-bold transition">
+            <i data-lucide="check" class="w-3.5 h-3.5"></i> Commit Key
+          </button>
+        </div>
+
+        <!-- Right Group: Auto-Scroll, Font Zoom, Columns, PDF, Edit -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Auto-Scroll Controls -->
+          <div class="flex items-center gap-1.5 bg-[#1E2229] border border-[#2F3540] rounded-xl p-1">
+            <button id="autoscroll-toggle-btn" class="px-2.5 py-1 rounded-lg bg-[#262B33] hover:bg-[#2F3540] text-xs font-bold text-[#F8FAFC] flex items-center gap-1.5 transition">
+              <i id="autoscroll-icon" data-lucide="play" class="w-3.5 h-3.5 text-[#00AEEF]"></i>
+              <span id="autoscroll-label">Scroll</span>
+            </button>
+            <input id="autoscroll-speed-slider" type="range" min="1" max="10" value="3" title="Auto-Scroll Speed" class="w-16 sm:w-20 accent-[#00AEEF] cursor-pointer" />
+            <span id="autoscroll-speed-val" class="text-[11px] font-mono text-[#94A3B8] pr-1.5">3x</span>
+          </div>
+
+          <!-- Font Size & Column Layout -->
+          <div class="flex items-center bg-[#1E2229] border border-[#2F3540] rounded-xl p-1">
+            <button id="font-down-btn" title="Decrease Font Size" class="w-7 h-7 rounded-lg hover:bg-[#2F3540] text-xs font-bold text-[#F8FAFC]">A-</button>
+            <span id="font-size-label" class="text-[11px] font-mono px-1.5 text-[#94A3B8]">20px</span>
+            <button id="font-up-btn" title="Increase Font Size" class="w-7 h-7 rounded-lg hover:bg-[#2F3540] text-xs font-bold text-[#F8FAFC]">A+</button>
+            <div class="w-px h-4 bg-[#2F3540] mx-1"></div>
+            <button id="col-toggle-btn" title="Toggle 1-Column / 2-Column Layout" class="px-2 py-1 rounded-lg hover:bg-[#2F3540] text-xs font-bold text-[#00AEEF] flex items-center gap-1">
+              <i data-lucide="columns-2" class="w-3.5 h-3.5"></i> <span id="col-label">1 Col</span>
+            </button>
+          </div>
+
+          <!-- Export Single Song PDF & Edit Song -->
+          <button id="export-song-pdf-btn" title="Export Current Chart to PDF" class="px-3 py-2 rounded-xl bg-[#1E2229] hover:bg-[#2F3540] border border-[#2F3540] text-xs font-bold text-[#F8FAFC] flex items-center gap-1.5 transition">
+            <i data-lucide="file-down" class="w-3.5 h-3.5 text-[#00AEEF]"></i>
+            <span class="hidden sm:inline">PDF</span>
+          </button>
+
+          <button id="edit-song-btn" class="px-3 py-2 rounded-xl bg-[#00AEEF] hover:bg-[#0095D9] text-xs font-extrabold text-white flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+            <span>Edit Chart</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ICONIC MULTITRACKS CHARTBUILDER: INTERACTIVE SONG MAP BAR -->
+      <div id="song-map-bar" class="border-b border-[#2F3540] bg-[#1E2229] px-3 sm:px-5 py-2 flex items-center gap-2.5 overflow-x-auto shrink-0 z-10">
+        <div class="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#94A3B8] shrink-0 pr-1 border-r border-[#2F3540]">
+          <i data-lucide="map" class="w-3.5 h-3.5 text-[#00AEEF]"></i>
+          <span>Song Map</span>
+        </div>
+        <div id="song-map-pills" class="flex items-center gap-1.5">
+          <!-- Populated dynamically with color-coded section pills -->
+        </div>
+      </div>
+
+      <!-- LIVE STAGE FLOATING HUD (Visible only in Live Stage Fullscreen Mode) -->
+      <div id="live-stage-hud" class="hidden bg-[#1E2229] border-b border-[#00AEEF]/50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 z-30">
+        <div class="flex items-center gap-3">
+          <button id="exit-stage-mode-btn" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-lg">
+            <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i> EXIT STAGE
+          </button>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="stage-hud-title" class="font-extrabold text-base sm:text-lg text-[#F8FAFC]">Song Title</span>
+              <span id="stage-hud-key" class="px-2 py-0.5 rounded-md bg-[#00AEEF]/20 text-[#00AEEF] border border-[#00AEEF]/40 font-mono font-bold text-xs">Key: G</span>
+              <span id="stage-hud-bpm" class="px-2 py-0.5 rounded-md bg-[#262B33] text-[#F8FAFC] border border-[#2F3540] font-mono font-bold text-xs flex items-center gap-1.5">
+                <span id="stage-bpm-dot" class="w-2 h-2 rounded-full bg-[#00AEEF] beat-active"></span>
+                <span id="stage-bpm-text">72 BPM</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Next Up Banner & Quick Stage Controls -->
+        <div class="flex items-center gap-2.5">
+          <button id="stage-theme-quick-btn" class="px-3 py-1.5 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-xs font-bold text-[#F8FAFC] flex items-center gap-1.5">
+            <i data-lucide="contrast" class="w-3.5 h-3.5 text-[#00AEEF]"></i>
+            <span id="stage-theme-quick-label">Dark Sheet</span>
+          </button>
+          <div id="next-up-banner" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#262B33] border border-[#2F3540]">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-[#94A3B8]">Next Up:</span>
+            <span id="next-up-title" class="text-xs font-bold text-[#00AEEF]">Goodness of God</span>
+            <button id="stage-next-btn" class="ml-1 px-2.5 py-1 rounded-lg bg-[#00AEEF] text-white font-extrabold text-[11px] hover:bg-[#0095D9] flex items-center gap-1">
+              Next <i data-lucide="skip-forward" class="w-3 h-3"></i>
+            </button>
+          </div>
+          <button id="stage-scroll-btn" class="px-3.5 py-2 rounded-xl bg-[#00AEEF] hover:bg-[#0095D9] text-white font-extrabold text-xs flex items-center gap-1.5">
+            <i data-lucide="play" class="w-3.5 h-3.5"></i> Auto-Scroll
+          </button>
+        </div>
+      </div>
+
+      <!-- CHORD CHART SCROLLABLE WORKSPACE (Graphite Backdrop Framing the Chart Sheet) -->
+      <div id="chart-scroll-container" class="flex-1 overflow-y-auto px-3 sm:px-6 lg:px-10 py-5 sm:py-7 scroll-smooth bg-[#16191E]">
+        <!-- ChartBuilder Framed Sheet (#FFFFFF in Classic Light Sheet, #12151A in Stage Dark) -->
+        <div id="chart-paper-sheet" class="max-w-5xl mx-auto rounded-2xl bg-white text-[#0F172A] border border-slate-300/90 shadow-2xl px-5 sm:px-10 lg:px-12 py-7 sm:py-9 mb-24 transition-colors duration-300">
+
+          <!-- ChartBuilder Sheet Header Metadata -->
+          <div id="chart-header-card" class="mb-6 pb-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <div class="flex flex-wrap items-center gap-2 mb-2">
+                <span id="chart-meta-key-badge" class="px-2.5 py-1 rounded-md bg-[#00AEEF] text-white font-mono font-extrabold text-xs shadow-sm">
+                  KEY: G
+                </span>
+                <span id="chart-meta-capo-badge" class="hidden px-2.5 py-1 rounded-md bg-purple-600 text-white font-mono font-bold text-xs">
+                  CAPO 2 (SHAPES: F)
+                </span>
+                <span id="chart-meta-bpm-badge" class="px-2.5 py-1 rounded-md bg-slate-100 border border-slate-300 text-slate-800 font-mono font-bold text-xs flex items-center gap-1.5">
+                  <span id="header-bpm-dot" class="w-2 h-2 rounded-full bg-[#00AEEF] beat-active"></span>
+                  <span id="chart-meta-bpm">72 BPM</span>
+                </span>
+                <span id="chart-meta-time-badge" class="px-2.5 py-1 rounded-md bg-slate-100 border border-slate-300 text-slate-800 font-mono font-bold text-xs">
+                  4/4
+                </span>
+              </div>
+              <h1 id="chart-song-title" class="text-2xl sm:text-4xl font-extrabold tracking-tight">Amazing Grace (My Chains Are Gone)</h1>
+              <p id="chart-song-artist" class="text-sm sm:text-base text-slate-500 font-semibold mt-0.5">John Newton / Chris Tomlin</p>
+            </div>
+
+            <!-- Performance / Arrangement Notes Pill -->
+            <div id="chart-song-notes-box" class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 max-w-md">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#0088CC] mb-0.5 flex items-center gap-1">
+                <i data-lucide="info" class="w-3 h-3"></i> Arrangement & Stage Notes
+              </div>
+              <p id="chart-song-notes" class="text-xs text-slate-600 leading-relaxed font-medium">Start acoustic only on V1. Full band enters on Chorus 1.</p>
+            </div>
+          </div>
+
+          <!-- Rendered ChordPro Body -->
+          <div id="chord-chart-render" class="text-[20px] transition-all">
+            <!-- Parsed chords and lyrics appear here -->
+          </div>
+        </div>
+      </div>
+
+      <!-- VIRTUAL M-VAVE CHOCOLATE 4-FOOTSWITCH PEDALBOARD BAR (#1E2229) -->
+      <div id="virtual-pedalboard" class="border-t border-[#2F3540] bg-[#1E2229] px-3 sm:px-6 py-2.5 shrink-0 z-20">
+        <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2 text-xs">
+            <span class="px-2 py-0.5 rounded-md bg-[#00AEEF]/15 border border-[#00AEEF]/40 font-mono font-bold text-[10px] text-[#00AEEF]">M-VAVE CHOCOLATE</span>
+            <span id="pedal-last-signal" class="text-[#94A3B8] font-mono text-[11px] truncate max-w-[200px]">Ready — Click or Press Pedal</span>
+          </div>
+
+          <!-- 4 Interactive Footswitches (A, B, C, D) -->
+          <div class="grid grid-cols-4 gap-2 sm:gap-3 w-full sm:w-auto">
+            <button data-pedal="A" class="virtual-pedal-btn group relative px-3 sm:px-5 py-2 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] active:scale-95 transition shadow-md flex flex-col items-center">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-[#00AEEF] group-hover:shadow-[0_0_8px_#00AEEF]"></span>
+                <span class="font-mono font-extrabold text-xs text-[#F8FAFC]">SW A</span>
+              </div>
+              <span id="pedal-label-A" class="text-[10px] font-semibold text-[#00AEEF] truncate max-w-[85px] mt-0.5">Scroll Down</span>
+            </button>
+
+            <button data-pedal="B" class="virtual-pedal-btn group relative px-3 sm:px-5 py-2 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] active:scale-95 transition shadow-md flex flex-col items-center">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-[#00AEEF] group-hover:shadow-[0_0_8px_#00AEEF]"></span>
+                <span class="font-mono font-extrabold text-xs text-[#F8FAFC]">SW B</span>
+              </div>
+              <span id="pedal-label-B" class="text-[10px] font-semibold text-[#00AEEF] truncate max-w-[85px] mt-0.5">Scroll Up</span>
+            </button>
+
+            <button data-pedal="C" class="virtual-pedal-btn group relative px-3 sm:px-5 py-2 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] active:scale-95 transition shadow-md flex flex-col items-center">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-amber-400 group-hover:shadow-[0_0_8px_#F59E0B]"></span>
+                <span class="font-mono font-extrabold text-xs text-[#F8FAFC]">SW C</span>
+              </div>
+              <span id="pedal-label-C" class="text-[10px] font-semibold text-amber-400 truncate max-w-[85px] mt-0.5">Prev Song</span>
+            </button>
+
+            <button data-pedal="D" class="virtual-pedal-btn group relative px-3 sm:px-5 py-2 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] active:scale-95 transition shadow-md flex flex-col items-center">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 group-hover:shadow-[0_0_8px_#10B981]"></span>
+                <span class="font-mono font-extrabold text-xs text-[#F8FAFC]">SW D</span>
+              </div>
+              <span id="pedal-label-D" class="text-[10px] font-semibold text-emerald-400 truncate max-w-[85px] mt-0.5">Next Song</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: CHARTBUILDER CHORDPRO EDITOR & LIVE PREVIEW                  -->
+  <!-- ===================================================================== -->
+  <div id="song-editor-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-[#1E2229] border border-[#2F3540] rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 border-b border-[#2F3540] flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-[#00AEEF]/15 text-[#00AEEF] border border-[#00AEEF]/30 flex items-center justify-center">
+            <i data-lucide="edit-3" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h2 id="editor-modal-heading" class="text-base sm:text-lg font-extrabold text-[#F8FAFC]">Edit Chord Chart</h2>
+            <p class="text-xs text-[#94A3B8]">Use <code class="text-[#00AEEF]">{Chorus}</code> or <code class="text-[#00AEEF]">[Verse 1]</code> for Song Map pills, and <code class="text-[#00AEEF]">[G]Amazing [C]grace</code> for chords</p>
+          </div>
+        </div>
+        <button id="close-editor-modal-btn" class="p-2 rounded-xl hover:bg-[#262B33] text-[#94A3B8] hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="flex-1 overflow-y-auto p-5 space-y-4">
+        <!-- Metadata Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+          <div class="lg:col-span-2">
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-[#94A3B8] mb-1">Song Title *</label>
+            <input id="edit-title" type="text" placeholder="e.g. Gratitude" class="w-full px-3 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-sm text-[#F8FAFC] focus:outline-none focus:border-[#00AEEF]" />
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-[#94A3B8] mb-1">Artist / Worship Team</label>
+            <input id="edit-artist" type="text" placeholder="e.g. Brandon Lake" class="w-full px-3 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-sm text-[#F8FAFC] focus:outline-none focus:border-[#00AEEF]" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-[#94A3B8] mb-1">Original Key</label>
+            <select id="edit-key" class="w-full px-3 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-sm font-mono font-bold text-[#00AEEF] focus:outline-none focus:border-[#00AEEF]">
+              <option value="C">C</option><option value="C#">C#</option><option value="Db">Db</option>
+              <option value="D">D</option><option value="Eb">Eb</option><option value="E">E</option>
+              <option value="F">F</option><option value="F#">F#</option><option value="Gb">Gb</option>
+              <option value="G" selected>G</option><option value="Ab">Ab</option><option value="A">A</option>
+              <option value="Bb">Bb</option><option value="B">B</option>
+              <option value="Am">Am</option><option value="Bm">Bm</option><option value="Cm">Cm</option>
+              <option value="Dm">Dm</option><option value="Em">Em</option><option value="F#m">F#m</option><option value="Gm">Gm</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-[#94A3B8] mb-1">BPM</label>
+              <input id="edit-bpm" type="number" min="30" max="280" value="72" class="w-full px-2.5 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-sm font-mono text-[#F8FAFC] focus:outline-none focus:border-[#00AEEF]" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-[#94A3B8] mb-1">Time</label>
+              <input id="edit-time" type="text" value="4/4" placeholder="4/4" class="w-full px-2.5 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-sm font-mono text-[#F8FAFC] focus:outline-none focus:border-[#00AEEF]" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Stage Notes -->
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-[#94A3B8] mb-1">Arrangement & Cue Notes</label>
+          <input id="edit-notes" type="text" placeholder="e.g. Capo 2, Swell pads on Intro, Big drum entrance on Chorus 2..." class="w-full px-3 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-xs text-[#F8FAFC] focus:outline-none focus:border-[#00AEEF]" />
+        </div>
+
+        <!-- Split Editor & Live Preview -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Left: ChordPro Textarea & Helper Tools -->
+          <div class="flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <label class="text-[11px] font-bold uppercase tracking-wider text-[#94A3B8]">ChordPro Chart Content</label>
+              <button id="convert-plain-to-chordpro-btn" type="button" class="px-2.5 py-1 rounded-lg bg-[#00AEEF]/15 hover:bg-[#00AEEF]/25 border border-[#00AEEF]/40 text-[#00AEEF] text-[11px] font-bold transition flex items-center gap-1.5">
+                <i data-lucide="wand-2" class="w-3.5 h-3.5"></i> Convert Plain Chords-Over-Lyrics
+              </button>
+            </div>
+            <textarea id="edit-content" rows="13" placeholder="{Verse 1}&#10;[G]Amazing [G7]grace, how [C]sweet the [G]sound&#10;That [G]saved a [Em]wretch like [D]me..." class="w-full flex-1 p-3.5 rounded-xl bg-[#16191E] border border-[#2F3540] font-mono text-xs sm:text-sm text-[#F8FAFC] leading-relaxed focus:outline-none focus:border-[#00AEEF]"></textarea>
+          </div>
+
+          <!-- Right: ChartBuilder White Sheet Live Preview -->
+          <div class="flex flex-col">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[#00AEEF] flex items-center gap-1">
+                <i data-lucide="eye" class="w-3.5 h-3.5"></i> Live ChartBuilder Preview
+              </span>
+              <span class="text-[11px] text-[#94A3B8]">Color-coded sections auto-detected</span>
+            </div>
+            <div id="editor-live-preview" class="flex-1 p-4 rounded-xl bg-white text-[#0F172A] border border-slate-300 overflow-y-auto max-h-[330px] text-base">
+              <!-- Live rendered preview -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-5 py-3.5 border-t border-[#2F3540] bg-[#16191E]/70 flex items-center justify-between">
+        <button id="delete-song-in-editor-btn" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-400 text-xs font-bold flex items-center gap-1.5 transition">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete Song
+        </button>
+        <div class="flex items-center gap-2.5">
+          <button id="cancel-editor-btn" class="px-4 py-2 rounded-xl bg-[#262B33] hover:bg-[#2F3540] text-[#F8FAFC] text-xs font-bold border border-[#2F3540] transition">Cancel</button>
+          <button id="save-song-btn" class="px-5 py-2 rounded-xl bg-[#00AEEF] hover:bg-[#0095D9] text-white text-xs font-extrabold shadow-lg shadow-[#00AEEF]/20 transition flex items-center gap-1.5">
+            <i data-lucide="save" class="w-3.5 h-3.5"></i> Save Chart
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: M-VAVE CHOCOLATE & WEB MIDI CONFIGURATION                    -->
+  <!-- ===================================================================== -->
+  <div id="midi-config-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-[#1E2229] border border-[#2F3540] rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Header -->
+      <div class="px-5 py-4 border-b border-[#2F3540] flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-[#00AEEF]/15 text-[#00AEEF] border border-[#00AEEF]/30 flex items-center justify-center">
+            <i data-lucide="cpu" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-[#F8FAFC]">M-VAVE Chocolate & MIDI Controller Setup</h2>
+            <p class="text-xs text-[#94A3B8]">Connect via USB MIDI, Bluetooth BLE-MIDI, or Bluetooth HID Keyboard Mode</p>
+          </div>
+        </div>
+        <button id="close-midi-modal-btn" class="p-2 rounded-xl hover:bg-[#262B33] text-[#94A3B8] hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="flex-1 overflow-y-auto p-5 space-y-5">
+        <!-- Connection Status & Connected MIDI Devices -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl bg-[#16191E] border border-[#2F3540] space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-[#94A3B8]">Web MIDI Hardware Status</span>
+              <button id="refresh-midi-btn" class="px-2.5 py-1 rounded-lg bg-[#262B33] hover:bg-[#2F3540] text-[11px] font-bold text-[#00AEEF] border border-[#2F3540] transition flex items-center gap-1">
+                <i data-lucide="refresh-cw" class="w-3 h-3"></i> Scan Devices
+              </button>
+            </div>
+            <div id="midi-devices-list" class="text-xs text-[#F8FAFC] space-y-1.5 pt-1">
+              <div class="text-[#94A3B8] italic">Initializing Web MIDI API...</div>
+            </div>
+          </div>
+
+          <!-- Live Incoming MIDI / HID Monitor -->
+          <div class="p-4 rounded-xl bg-[#16191E] border border-[#2F3540] flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold uppercase tracking-wider text-[#00AEEF] flex items-center gap-1">
+                <i data-lucide="activity" class="w-3.5 h-3.5"></i> Live MIDI / Pedal Monitor
+              </span>
+              <button id="clear-midi-log-btn" class="text-[10px] text-[#94A3B8] hover:text-white">Clear</button>
+            </div>
+            <div id="midi-live-log" class="font-mono text-[11px] text-[#F8FAFC] h-20 overflow-y-auto space-y-1 bg-[#12151A] p-2 rounded-lg border border-[#2F3540]">
+              <div class="text-[#94A3B8]">Waiting for MIDI message or pedal press...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- M-VAVE Chocolate One-Click Mode Presets -->
+        <div class="p-4 rounded-xl bg-[#16191E] border border-[#2F3540]">
+          <div class="text-xs font-bold uppercase tracking-wider text-[#00AEEF] mb-2.5 flex items-center gap-1.5">
+            <i data-lucide="zap" class="w-3.5 h-3.5"></i> M-VAVE Chocolate One-Click Presets
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button id="preset-mvave-pc-btn" class="p-3 rounded-xl bg-[#262B33] hover:bg-[#00AEEF]/15 border border-[#2F3540] hover:border-[#00AEEF]/50 text-left transition">
+              <div class="font-bold text-xs text-[#F8FAFC]">1. Program Change A (Factory)</div>
+              <div class="text-[11px] text-[#94A3B8] mt-0.5">Maps PC 0, PC 1, PC 2, PC 3 (Footswitches A–D)</div>
+            </button>
+            <button id="preset-mvave-cc-btn" class="p-3 rounded-xl bg-[#262B33] hover:bg-[#00AEEF]/15 border border-[#2F3540] hover:border-[#00AEEF]/50 text-left transition">
+              <div class="font-bold text-xs text-[#F8FAFC]">2. Custom CC Mode</div>
+              <div class="text-[11px] text-[#94A3B8] mt-0.5">Maps CC #20, #21, #22, #23 (CubeSuite Custom)</div>
+            </button>
+            <button id="preset-mvave-hid-btn" class="p-3 rounded-xl bg-[#262B33] hover:bg-[#00AEEF]/15 border border-[#2F3540] hover:border-[#00AEEF]/50 text-left transition">
+              <div class="font-bold text-xs text-[#F8FAFC]">3. Bluetooth Keyboard (HID)</div>
+              <div class="text-[11px] text-[#94A3B8] mt-0.5">Maps PageDown, PageUp, Left/Right Arrows & Space</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Footswitch MIDI Learn & Action Mapping Table -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#F8FAFC]">Footswitch Bindings & MIDI Learn</span>
+            <span class="text-[11px] text-[#94A3B8]">Click <strong>"MIDI Learn"</strong> then press any pedal on your controller</span>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-[#2F3540]">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-[#262B33] text-[11px] uppercase tracking-wider text-[#94A3B8] border-b border-[#2F3540]">
+                  <th class="py-2.5 px-3">Switch</th>
+                  <th class="py-2.5 px-3">Trigger Signal (MIDI / Key)</th>
+                  <th class="py-2.5 px-3">Stage Action</th>
+                  <th class="py-2.5 px-3 text-right">Learn</th>
+                </tr>
+              </thead>
+              <tbody id="midi-mapping-tbody" class="divide-y divide-[#2F3540] text-xs bg-[#16191E]">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="px-5 py-3.5 border-t border-[#2F3540] bg-[#16191E]/80 flex items-center justify-between">
+        <span class="text-[11px] text-[#94A3B8] flex items-center gap-1.5">
+          <i data-lucide="keyboard" class="w-3.5 h-3.5 text-[#00AEEF]"></i>
+          Tip: Keyboard HID mode works over standard Bluetooth without any drivers!
+        </span>
+        <button id="done-midi-modal-btn" class="px-5 py-2 rounded-xl bg-[#00AEEF] hover:bg-[#0095D9] text-white font-extrabold text-xs transition">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: PDF IMPORT PREVIEW & CHORD BRACKETING HELPER                 -->
+  <!-- ===================================================================== -->
+  <div id="pdf-import-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-[#1E2229] border border-[#2F3540] rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#2F3540] flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-[#00AEEF]/15 text-[#00AEEF] border border-[#00AEEF]/30 flex items-center justify-center">
+            <i data-lucide="file-text" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h2 class="text-base font-extrabold text-[#F8FAFC]">Imported PDF Chord Sheet</h2>
+            <p class="text-xs text-[#94A3B8]">Review extracted text and convert chord lines to transposable ChordPro format</p>
+          </div>
+        </div>
+        <button id="close-pdf-import-btn" class="p-2 rounded-xl hover:bg-[#262B33] text-[#94A3B8] hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 flex-1 overflow-y-auto space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-bold uppercase text-[#94A3B8] mb-1">Extracted Song Title</label>
+            <input id="pdf-song-title" type="text" class="w-full px-3 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-sm text-[#F8FAFC]" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-[#94A3B8] mb-1">Detected / Original Key</label>
+            <input id="pdf-song-key" type="text" value="C" class="w-full px-3 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-sm font-mono font-bold text-[#00AEEF]" />
+          </div>
+        </div>
+        <div class="flex items-center justify-between">
+          <label class="text-[11px] font-bold uppercase text-[#94A3B8]">Extracted Text</label>
+          <button id="pdf-auto-bracket-btn" class="px-3 py-1 rounded-lg bg-[#00AEEF]/15 hover:bg-[#00AEEF]/25 border border-[#00AEEF]/40 text-[#00AEEF] text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="wand-2" class="w-3.5 h-3.5"></i> Auto-Bracket Chords
+          </button>
+        </div>
+        <textarea id="pdf-extracted-text" rows="12" class="w-full p-3.5 rounded-xl bg-[#16191E] border border-[#2F3540] font-mono text-xs text-[#F8FAFC] leading-relaxed"></textarea>
+      </div>
+      <div class="px-5 py-3.5 border-t border-[#2F3540] bg-[#16191E]/70 flex justify-end gap-2.5">
+        <button id="cancel-pdf-import-btn" class="px-4 py-2 rounded-xl bg-[#262B33] hover:bg-[#2F3540] text-xs font-bold text-[#F8FAFC] border border-[#2F3540]">Cancel</button>
+        <button id="save-pdf-song-btn" class="px-5 py-2 rounded-xl bg-[#00AEEF] hover:bg-[#0095D9] text-white text-xs font-extrabold">Add to Song Library</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT APPLICATION ENGINE                                         -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // Configure PDF.js Worker
+      if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+
+      // =========================================================================
+      // 1. SAMPLE CHARTS & DEFAULT DATA
+      // =========================================================================
+      const DEFAULT_SONGS = [
+        {
+          id: 'song-1',
+          title: 'Amazing Grace (My Chains Are Gone)',
+          artist: 'John Newton / Chris Tomlin',
+          key: 'G',
+          bpm: 72,
+          timeSignature: '4/4',
+          notes: 'Start acoustic only on Verse 1. Full band enters on Chorus 1.',
+          content: `{Intro}
+[G]  |  [C/G]  |  [G]  |  [D/F#]
+
+{Verse 1}
+A[G]mazing grace how [C/G]sweet the [G]sound
+That [G]saved a wretch like [D/F#]me
+I [G]once was lost, but [C/G]now I'm [G]found
+Was [Em]blind, but [D]now I [G]see
+
+{Verse 2}
+'Twas [G]grace that taught my [C/G]heart to [G]fear
+And [G]grace my fears re[D/F#]lieved
+How [G]precious did that [C/G]grace ap[G]pear
+The [Em]hour I [D]first be[G]lieved
+
+{Chorus}
+My chains are [C]gone, I've been set [G/B]free
+My God, my [C]Savior has ransomed [G/B]me
+And like a [C]flood His mercy [G/B]reigns
+Unending [Am7]love, [D7]amazing [G]grace
+
+{Outro}
+[C/G]  |  [G]  |  [D/F#]  |  [G]`
+        },
+        {
+          id: 'song-2',
+          title: 'Goodness of God',
+          artist: 'Bethel Music / Jenn Johnson',
+          key: 'Ab',
+          bpm: 63,
+          timeSignature: '4/4',
+          notes: 'Warm Rhodes keys intro. Build dynamics steadily into Bridge.',
+          content: `{Intro}
+[Ab]  |  [Db]  |  [Ab]  |  [Eb/G]
+
+{Verse 1}
+I love You, [Ab]Lord, oh Your [Db]mercy never [Ab]fails me
+All my [Eb/G]days, I've been [Fm7]held in Your [Db]hands
+From the moment that I [Fm7]wake up until I [Db]lay my head
+Oh I will [Ab/Eb]sing of the [Eb]goodness of [Ab]God
+
+{Chorus}
+And all my [Db]life You have been [Ab]faithful
+And all my [Db]life You have been [Ab]so, so [Eb]good
+With every [Db]breath that I am [Ab]able [Eb/G] [Fm7]
+Oh I will [Db]sing of the [Eb]goodness of [Ab]God
+
+{Bridge}
+[Ab/C]Your goodness is [Db]running after, it's [Eb]running after [Ab]me
+[Ab/C]Your goodness is [Db]running after, it's [Eb]running after [Ab]me
+With my [Ab/C]life laid down, I'm sur[Db]rendered now, I [Eb]give You every[Fm7]thing
+[Ab/C]Your goodness is [Db]running after, it's [Eb]running after [Ab]me
+
+{Tag}
+Oh I will [Db]sing of the [Eb]goodness of [Ab]God`
+        },
+        {
+          id: 'song-3',
+          title: 'Way Maker',
+          artist: 'Sinach / Leeland',
+          key: 'E',
+          bpm: 68,
+          timeSignature: '4/4',
+          notes: '4-chord loop: A - E - B - C#m throughout. Watch MD cue for Bridge build.',
+          content: `{Intro}
+[A]  |  [E]  |  [B]  |  [C#m]
+
+{Verse 1}
+[A]You are here, [E]moving in our midst
+[B]I worship You, [C#m]I worship You
+[A]You are here, [E]working in this place
+[B]I worship You, [C#m]I worship You
+
+{Pre-Chorus}
+You are [A]Way maker, miracle worker, [E]promise keeper
+Light in the darkness, [B]my God, that is who You [C#m]are
+
+{Chorus}
+[A]Way maker, miracle worker, [E]promise keeper
+Light in the darkness, [B]my God, that is who You [C#m]are
+
+{Instrumental}
+[A]  |  [E]  |  [B]  |  [C#m]
+
+{Bridge}
+[A]Even when I don't see it, You're working
+[E]Even when I don't feel it, You're working
+[B]You never stop, You never stop working
+[C#m]You never stop, You never stop working`
+        },
+        {
+          id: 'song-4',
+          title: 'Gratitude',
+          artist: 'Brandon Lake',
+          key: 'B',
+          bpm: 78,
+          timeSignature: '6/8',
+          notes: 'Acoustic pulse on Verse 1. Big tom groove on Chorus 2.',
+          content: `{Intro}
+[B]  |  [G#m7]  |  [F#]  |  [E2]
+
+{Verse 1}
+All my [B]words fall short
+I got [G#m7]nothing new
+How could [F#]I express
+All my [E2]gratitude
+
+{Pre-Chorus}
+I could [B]sing these songs
+As I [G#m7]often do
+But every [F#]song must end
+And You [E2]never do
+
+{Chorus}
+So I throw up my [B]hands
+And praise You again and [F#]again
+'Cause all that I [G#m7]have is a
+[F#]Halle[E2]lujah, hallelujah
+
+{Bridge}
+[B]Come on my soul, oh don't you get shy on Me
+[F#]Lift up your song, 'cause you've got a lion inside of those lungs
+[G#m7]Get up and praise the [E2]Lord`
+        }
+      ];
+
+      const DEFAULT_PLAYLISTS = [
+        {
+          id: 'pl-1',
+          name: 'Sunday Morning Setlist',
+          songIds: ['song-4', 'song-2', 'song-3']
+        },
+        {
+          id: 'pl-2',
+          name: 'Acoustic Night',
+          songIds: ['song-1', 'song-4']
+        }
+      ];
+
+      const DEFAULT_MIDI_BINDINGS = [
+        { id: 'A', label: 'Footswitch A', type: 'pc', channel: 0, number: 0, keyCode: 'PageDown', action: 'scrollDown' },
+        { id: 'B', label: 'Footswitch B', type: 'pc', channel: 0, number: 1, keyCode: 'PageUp', action: 'scrollUp' },
+        { id: 'C', label: 'Footswitch C', type: 'pc', channel: 0, number: 2, keyCode: 'ArrowLeft', action: 'prevSong' },
+        { id: 'D', label: 'Footswitch D', type: 'pc', channel: 0, number: 3, keyCode: 'ArrowRight', action: 'nextSong' },
+        { id: 'E', label: 'Bank / Ext E', type: 'cc', channel: 0, number: 24, keyCode: 'Space', action: 'toggleScroll' },
+        { id: 'F', label: 'Bank / Ext F', type: 'cc', channel: 0, number: 25, keyCode: 'KeyF', action: 'toggleStage' }
+      ];
+
+      const AVAILABLE_ACTIONS = [
+        { value: 'scrollDown', label: 'Scroll Down' },
+        { value: 'scrollUp', label: 'Scroll Up' },
+        { value: 'nextSong', label: 'Next Song' },
+        { value: 'prevSong', label: 'Previous Song' },
+        { value: 'toggleScroll', label: 'Toggle Auto-Scroll' },
+        { value: 'transposeUp', label: 'Transpose +1' },
+        { value: 'transposeDown', label: 'Transpose -1' },
+        { value: 'toggleStage', label: 'Toggle Stage Mode' }
+      ];
+
+      // =========================================================================
+      // 2. CHARTBUILDER SECTION COLOR SYSTEM
+      // =========================================================================
+      function getSectionColorMeta(sectionTitle) {
+        const lower = (sectionTitle || '').toLowerCase();
+        if (lower.includes('pre-chorus') || lower.includes('pre chorus') || lower.includes('prechorus')) {
+          return { hex: '#F59E0B', name: 'Pre-Chorus' }; // Warm Amber
+        }
+        if (lower.includes('chorus') || lower.includes('refrain')) {
+          return { hex: '#00AEEF', name: 'Chorus' }; // MultiTracks Signature Cyan-Blue
+        }
+        if (lower.includes('verse')) {
+          return { hex: '#10B981', name: 'Verse' }; // Emerald Teal
+        }
+        if (lower.includes('bridge')) {
+          return { hex: '#8B5CF6', name: 'Bridge' }; // Royal Purple
+        }
+        if (
+          lower.includes('instrumental') ||
+          lower.includes('interlude') ||
+          lower.includes('solo') ||
+          lower.includes('tag') ||
+          lower.includes('turnaround') ||
+          lower.includes('vamp')
+        ) {
+          return { hex: '#F43F5E', name: 'Instrumental/Tag' }; // Coral Rose
+        }
+        // Intro, Outro, Ending, Default
+        return { hex: '#64748B', name: 'Intro/Outro' }; // Slate Blue
+      }
+
+      // =========================================================================
+      // 3. APPLICATION STATE (ChartBuilder Classic Light Sheet is Default)
+      // =========================================================================
+      let state = {
+        songs: [],
+        playlists: [],
+        activeSongId: 'song-1',
+        activePlaylistId: null,
+        transpose: 0,
+        preferFlats: false,
+        capo: 0,
+        fontSize: 20,
+        columns: 1,
+        chartTheme: 'light', // 'light' (ChartBuilder Classic White Sheet) | 'dark' (Stage Dark Sheet)
+        stageMode: false,
+        autoScroll: false,
+        scrollSpeed: 3,
+        midiBindings: [],
+        learningSwitchId: null,
+        editingSongId: null
+      };
+
+      let autoScrollRafId = null;
+      let lastScrollTimestamp = 0;
+
+      // =========================================================================
+      // 4. LOCALSTORAGE PERSISTENCE
+      // =========================================================================
+      function loadState() {
+        try {
+          const saved = localStorage.getItem('stagechord_chartbuilder_v2');
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            state.songs = Array.isArray(parsed.songs) && parsed.songs.length ? parsed.songs : structuredClone(DEFAULT_SONGS);
+            state.playlists = Array.isArray(parsed.playlists) ? parsed.playlists : structuredClone(DEFAULT_PLAYLISTS);
+            state.activeSongId = parsed.activeSongId || state.songs[0].id;
+            state.activePlaylistId = parsed.activePlaylistId || null;
+            state.fontSize = parsed.fontSize || 20;
+            state.columns = parsed.columns || 1;
+            state.chartTheme = parsed.chartTheme || 'light';
+            state.scrollSpeed = parsed.scrollSpeed || 3;
+            state.midiBindings = Array.isArray(parsed.midiBindings) && parsed.midiBindings.length
+              ? parsed.midiBindings
+              : structuredClone(DEFAULT_MIDI_BINDINGS);
+          } else {
+            state.songs = structuredClone(DEFAULT_SONGS);
+            state.playlists = structuredClone(DEFAULT_PLAYLISTS);
+            state.midiBindings = structuredClone(DEFAULT_MIDI_BINDINGS);
+          }
+        } catch (err) {
+          console.error('Error loading saved state:', err);
+          state.songs = structuredClone(DEFAULT_SONGS);
+          state.playlists = structuredClone(DEFAULT_PLAYLISTS);
+          state.midiBindings = structuredClone(DEFAULT_MIDI_BINDINGS);
+        }
+      }
+
+      function saveState() {
+        try {
+          const payload = {
+            songs: state.songs,
+            playlists: state.playlists,
+            activeSongId: state.activeSongId,
+            activePlaylistId: state.activePlaylistId,
+            fontSize: state.fontSize,
+            columns: state.columns,
+            chartTheme: state.chartTheme,
+            scrollSpeed: state.scrollSpeed,
+            midiBindings: state.midiBindings
+          };
+          localStorage.setItem('stagechord_chartbuilder_v2', JSON.stringify(payload));
+        } catch (err) {
+          console.error('Error saving state:', err);
+        }
+      }
+
+      // =========================================================================
+      // 5. MUSIC THEORY & CHORD TRANSPOSITION ENGINE
+      // =========================================================================
+      const SHARP_NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+      const FLAT_NOTES  = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+      const NOTE_TO_INDEX = {
+        'C': 0, 'B#': 0,
+        'C#': 1, 'Db': 1,
+        'D': 2,
+        'D#': 3, 'Eb': 3,
+        'E': 4, 'Fb': 4,
+        'F': 5, 'E#': 5,
+        'F#': 6, 'Gb': 6,
+        'G': 7,
+        'G#': 8, 'Ab': 8,
+        'A': 9,
+        'A#': 10, 'Bb': 10,
+        'B': 11, 'Cb': 11
+      };
+
+      function transposeNoteRoot(root, semitones, useFlats) {
+        if (!(root in NOTE_TO_INDEX)) return root;
+        const idx = (NOTE_TO_INDEX[root] + semitones + 120) % 12;
+        return useFlats ? FLAT_NOTES[idx] : SHARP_NOTES[idx];
+      }
+
+      function transposeChordSymbol(chord, semitones, useFlats) {
+        if (!chord) return chord;
+        return chord.replace(/([A-G][#b]?)/g, (match) => {
+          return transposeNoteRoot(match, semitones, useFlats);
+        });
+      }
+
+      // =========================================================================
+      // 6. CHORDPRO PARSER, SONG MAP EXTRACTOR & CHARTBUILDER RENDERER
+      // =========================================================================
+      function parseAndRenderChordPro(rawText, semitones = 0, useFlats = false, isDarkSheet = false) {
+        const lines = (rawText || '').split(/\r?\n/);
+        const htmlParts = [];
+        const sections = [];
+        let inSection = false;
+
+        // MultiTracks ChartBuilder Chord Colors
+        const chordColorStyle = isDarkSheet ? 'color: #38BDF8;' : 'color: #0088CC;';
+        const lyricColorClass = isDarkSheet ? 'text-[#F1F5F9]' : 'text-[#0F172A]';
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          const trimmed = line.trim();
+
+          if (!trimmed) {
+            htmlParts.push('<div class="h-3"></div>');
+            continue;
+          }
+
+          // Section Header: {Verse 1} or standalone [Chorus]
+          const curlyMatch = trimmed.match(/^\{(.+)\}$/);
+          const standaloneSectionMatch = trimmed.match(/^\[(Intro|Verse.*|Chorus.*|Bridge.*|Pre-Chorus.*|Pre Chorus.*|Outro.*|Instrumental.*|Tag.*|Interlude.*|Solo.*|Ending.*)\]$/i);
+
+          if (curlyMatch || standaloneSectionMatch) {
+            if (inSection) htmlParts.push('</div>');
+            const title = (curlyMatch ? curlyMatch[1] : standaloneSectionMatch[1]).replace(/^comment:\s*/i, '').trim();
+            const colorMeta = getSectionColorMeta(title);
+            const secId = `chart-sec-${sections.length}`;
+            sections.push({ id: secId, title, hex: colorMeta.hex });
+
+            htmlParts.push(`<div id="${secId}" class="chart-section-block" style="border-left-color: ${colorMeta.hex};">`);
+            inSection = true;
+            htmlParts.push(`<div class="section-pill-badge" style="background-color: ${colorMeta.hex};">${escapeHtml(title)}</div>`);
+            continue;
+          }
+
+          // Parse inline [Chord]Lyric segments
+          const regex = /\[([^\]]+)\]/g;
+          let lastIndex = 0;
+          let match;
+          const segments = [];
+
+          while ((match = regex.exec(line)) !== null) {
+            if (match.index > lastIndex) {
+              const leadingText = line.slice(lastIndex, match.index);
+              if (segments.length === 0) {
+                segments.push({ chord: '', lyric: leadingText });
+              } else {
+                segments[segments.length - 1].lyric += leadingText;
+              }
+            }
+            const rawChord = match[1].trim();
+            const transposed = transposeChordSymbol(rawChord, semitones, useFlats);
+            segments.push({ chord: transposed, lyric: '' });
+            lastIndex = regex.lastIndex;
+          }
+
+          if (lastIndex < line.length) {
+            const tailText = line.slice(lastIndex);
+            if (segments.length === 0) {
+              segments.push({ chord: '', lyric: tailText });
+            } else {
+              segments[segments.length - 1].lyric += tailText;
+            }
+          }
+
+          if (segments.length === 0) {
+            segments.push({ chord: '', lyric: line });
+          }
+
+          let lineHtml = '<div class="chord-line">';
+          for (const seg of segments) {
+            const safeChord = escapeHtml(seg.chord);
+            const safeLyric = seg.lyric === '' ? '&nbsp;' : escapeHtml(seg.lyric);
+            lineHtml += `
+              <span class="chord-segment">
+                <span class="chord-symbol" style="${chordColorStyle}">${safeChord}</span>
+                <span class="lyric-text ${lyricColorClass}">${safeLyric}</span>
+              </span>`;
+          }
+          lineHtml += '</div>';
+          htmlParts.push(lineHtml);
+        }
+
+        if (inSection) htmlParts.push('</div>');
+        return { html: htmlParts.join(''), sections };
+      }
+
+      // Helper: Convert Plain "Chords Above Lyrics" text into ChordPro inline [Chord] format
+      function convertPlainToChordPro(text) {
+        const lines = text.split(/\r?\n/);
+        const output = [];
+        const chordTokenRegex = /^[A-G][#b]?(m|maj|min|dim|aug|sus|add)?[0-9]*(\/[A-G][#b]?)?$/;
+
+        function isChordLine(str) {
+          const tokens = str.trim().split(/\s+/).filter(Boolean);
+          if (tokens.length === 0) return false;
+          let chordCount = 0;
+          for (const t of tokens) {
+            const clean = t.replace(/[()|]/g, '');
+            if (chordTokenRegex.test(clean)) chordCount++;
+          }
+          return chordCount / tokens.length >= 0.65;
+        }
+
+        for (let i = 0; i < lines.length; i++) {
+          const current = lines[i];
+          const next = lines[i + 1];
+
+          if (isChordLine(current) && next !== undefined && next.trim().length > 0 && !isChordLine(next)) {
+            const chords = [];
+            const wordRegex = /\S+/g;
+            let m;
+            while ((m = wordRegex.exec(current)) !== null) {
+              chords.push({ index: m.index, chord: m[0] });
+            }
+
+            let merged = next;
+            for (let c = chords.length - 1; c >= 0; c--) {
+              const { index, chord } = chords[c];
+              if (index >= merged.length) {
+                merged = merged.padEnd(index, ' ') + `[${chord}]`;
+              } else {
+                merged = merged.slice(0, index) + `[${chord}]` + merged.slice(index);
+              }
+            }
+            output.push(merged);
+            i++;
+          } else if (isChordLine(current)) {
+            const bracketed = current.replace(/\S+/g, (tok) => `[${tok}]`);
+            output.push(bracketed);
+          } else {
+            output.push(current);
+          }
+        }
+        return output.join('\n');
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // =========================================================================
+      // 7. UI RENDERING & CHARTBUILDER DUAL SHEET STYLING
+      // =========================================================================
+      function getActiveSong() {
+        return state.songs.find((s) => s.id === state.activeSongId) || state.songs[0];
+      }
+
+      function getActiveSetlistSongs() {
+        if (!state.activePlaylistId) return state.songs;
+        const pl = state.playlists.find((p) => p.id === state.activePlaylistId);
+        if (!pl) return state.songs;
+        const mapped = pl.songIds
+          .map((id) => state.songs.find((s) => s.id === id))
+          .filter(Boolean);
+        return mapped.length ? mapped : state.songs;
+      }
+
+      function renderAll() {
+        applyChartSheetTheme();
+        renderSidebarSongs();
+        renderSidebarPlaylists();
+        renderActiveChart();
+        renderSetlistIndicator();
+        renderVirtualPedalLabels();
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function applyChartSheetTheme() {
+        const isDarkSheet = state.chartTheme === 'dark';
+        const sheet = document.getElementById('chart-paper-sheet');
+        const headerCard = document.getElementById('chart-header-card');
+        const artistEl = document.getElementById('chart-song-artist');
+        const bpmBadge = document.getElementById('chart-meta-bpm-badge');
+        const timeBadge = document.getElementById('chart-meta-time-badge');
+        const notesBox = document.getElementById('chart-song-notes-box');
+        const notesText = document.getElementById('chart-song-notes');
+        const themeIcon = document.getElementById('theme-icon');
+        const themeLabel = document.getElementById('theme-label');
+        const stageQuickLabel = document.getElementById('stage-theme-quick-label');
+
+        if (isDarkSheet) {
+          sheet.className = 'max-w-5xl mx-auto rounded-2xl bg-[#12151A] text-[#F1F5F9] border border-[#2F3540] shadow-2xl px-5 sm:px-10 lg:px-12 py-7 sm:py-9 mb-24 transition-colors duration-300';
+          headerCard.className = 'mb-6 pb-5 border-b border-[#2F3540] flex flex-col sm:flex-row sm:items-end justify-between gap-4';
+          artistEl.className = 'text-sm sm:text-base text-[#94A3B8] font-semibold mt-0.5';
+          bpmBadge.className = 'px-2.5 py-1 rounded-md bg-[#1E2229] border border-[#2F3540] text-[#F8FAFC] font-mono font-bold text-xs flex items-center gap-1.5';
+          timeBadge.className = 'px-2.5 py-1 rounded-md bg-[#1E2229] border border-[#2F3540] text-[#F8FAFC] font-mono font-bold text-xs';
+          notesBox.className = 'bg-[#1E2229] border border-[#2F3540] rounded-xl px-3.5 py-2.5 max-w-md';
+          notesText.className = 'text-xs text-[#94A3B8] leading-relaxed font-medium';
+          themeIcon.setAttribute('data-lucide', 'sun');
+          themeLabel.textContent = 'White Sheet';
+          stageQuickLabel.textContent = 'White Sheet';
+        } else {
+          sheet.className = 'max-w-5xl mx-auto rounded-2xl bg-white text-[#0F172A] border border-slate-300/90 shadow-2xl px-5 sm:px-10 lg:px-12 py-7 sm:py-9 mb-24 transition-colors duration-300';
+          headerCard.className = 'mb-6 pb-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-end justify-between gap-4';
+          artistEl.className = 'text-sm sm:text-base text-slate-500 font-semibold mt-0.5';
+          bpmBadge.className = 'px-2.5 py-1 rounded-md bg-slate-100 border border-slate-300 text-slate-800 font-mono font-bold text-xs flex items-center gap-1.5';
+          timeBadge.className = 'px-2.5 py-1 rounded-md bg-slate-100 border border-slate-300 text-slate-800 font-mono font-bold text-xs';
+          notesBox.className = 'bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 max-w-md';
+          notesText.className = 'text-xs text-slate-600 leading-relaxed font-medium';
+          themeIcon.setAttribute('data-lucide', 'moon');
+          themeLabel.textContent = 'Stage Dark';
+          stageQuickLabel.textContent = 'Stage Dark';
+        }
+      }
+
+      function renderSidebarSongs() {
+        const container = document.getElementById('song-list-container');
+        const search = (document.getElementById('song-search-input').value || '').toLowerCase();
+        document.getElementById('song-count-badge').textContent = state.songs.length;
+
+        const filtered = state.songs.filter((s) =>
+          s.title.toLowerCase().includes(search) ||
+          (s.artist || '').toLowerCase().includes(search) ||
+          (s.key || '').toLowerCase().includes(search)
+        );
+
+        container.innerHTML = filtered.map((song) => {
+          const isActive = song.id === state.activeSongId;
+          const cardStyle = isActive
+            ? 'bg-[#00AEEF]/15 border-[#00AEEF] shadow-sm'
+            : 'bg-[#16191E] hover:bg-[#262B33] border-[#2F3540]';
+          const titleColor = isActive ? 'text-[#00AEEF]' : 'text-[#F8FAFC]';
+
+          return `
+            <div data-song-id="${song.id}" class="song-item-card cursor-pointer p-3 rounded-xl border ${cardStyle} transition flex items-center justify-between gap-2 group">
+              <div class="min-w-0 flex-1">
+                <div class="font-bold text-xs sm:text-sm truncate ${titleColor}">${escapeHtml(song.title)}</div>
+                <div class="text-[11px] text-[#94A3B8] truncate mt-0.5">${escapeHtml(song.artist || 'Unknown Artist')}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="px-2 py-0.5 rounded-md bg-[#00AEEF]/15 text-[#00AEEF] border border-[#00AEEF]/30 font-mono font-bold text-[11px]">${escapeHtml(song.key)}</span>
+                <button data-add-pl-song="${song.id}" title="Add to Active Setlist" class="p-1.5 rounded-lg bg-[#262B33] hover:bg-[#00AEEF] hover:text-white text-[#94A3B8] border border-[#2F3540] transition">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.song-item-card').forEach((el) => {
+          el.addEventListener('click', (e) => {
+            if (e.target.closest('[data-add-pl-song]')) return;
+            selectSong(el.dataset.songId);
+            if (window.innerWidth < 768) {
+              document.getElementById('left-sidebar').classList.add('-translate-x-full');
+            }
+          });
+        });
+
+        container.querySelectorAll('[data-add-pl-song]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const songId = btn.dataset.addPlSong;
+            if (!state.playlists.length) {
+              showToast('Create a setlist in the Setlists tab first!', 'amber');
+              return;
+            }
+            const targetPl = state.playlists.find((p) => p.id === state.activePlaylistId) || state.playlists[0];
+            if (!targetPl.songIds.includes(songId)) {
+              targetPl.songIds.push(songId);
+              saveState();
+              renderSidebarPlaylists();
+              renderSetlistIndicator();
+              if (window.lucide) window.lucide.createIcons();
+              showToast(`Added to "${targetPl.name}"`, 'cyan');
+            } else {
+              showToast(`Already in "${targetPl.name}"`, 'cyan');
+            }
+          });
+        });
+      }
+
+      function renderSidebarPlaylists() {
+        const container = document.getElementById('playlist-list-container');
+        document.getElementById('playlist-count-badge').textContent = state.playlists.length;
+        document.getElementById('all-songs-active-check').classList.toggle('hidden', state.activePlaylistId !== null);
+
+        container.innerHTML = state.playlists.map((pl) => {
+          const isSelected = pl.id === state.activePlaylistId;
+          const boxClass = isSelected
+            ? 'border-[#00AEEF] bg-[#00AEEF]/10'
+            : 'border-[#2F3540] bg-[#16191E]';
+
+          const songsHtml = pl.songIds.map((sid, idx) => {
+            const s = state.songs.find((item) => item.id === sid);
+            if (!s) return '';
+            const isCurrent = s.id === state.activeSongId;
+            return `
+              <div class="flex items-center justify-between gap-1.5 py-1.5 px-2 rounded-lg ${isCurrent ? 'bg-[#00AEEF]/20 text-[#00AEEF] font-bold' : 'hover:bg-[#262B33] text-[#F8FAFC]'} text-xs">
+                <button data-play-pl="${pl.id}" data-play-song="${s.id}" class="flex-1 text-left truncate">
+                  <span class="font-mono text-[10px] text-[#94A3B8] mr-1">${idx + 1}.</span>${escapeHtml(s.title)}
+                </button>
+                <div class="flex items-center gap-0.5 shrink-0">
+                  <button data-move-up="${pl.id}:${idx}" title="Move Up" class="p-1 hover:text-[#00AEEF] text-[#94A3B8]"><i data-lucide="chevron-up" class="w-3 h-3"></i></button>
+                  <button data-move-down="${pl.id}:${idx}" title="Move Down" class="p-1 hover:text-[#00AEEF] text-[#94A3B8]"><i data-lucide="chevron-down" class="w-3 h-3"></i></button>
+                  <button data-remove-from-pl="${pl.id}:${idx}" title="Remove" class="p-1 hover:text-rose-400 text-[#94A3B8]"><i data-lucide="x" class="w-3 h-3"></i></button>
+                </div>
+              </div>
+            `;
+          }).join('') || '<div class="text-[11px] text-[#94A3B8] italic py-2 px-2">No songs yet. Click + on any song in Songs tab.</div>';
+
+          return `
+            <div class="rounded-xl border ${boxClass} p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <button data-activate-pl="${pl.id}" class="flex-1 text-left font-extrabold text-xs sm:text-sm flex items-center gap-1.5 ${isSelected ? 'text-[#00AEEF]' : 'text-[#F8FAFC]'}">
+                  <i data-lucide="${isSelected ? 'play-circle' : 'folder'}" class="w-4 h-4 ${isSelected ? 'text-[#00AEEF]' : 'text-[#94A3B8]'}"></i>
+                  <span class="truncate">${escapeHtml(pl.name)}</span>
+                </button>
+                <button data-delete-pl="${pl.id}" title="Delete Setlist" class="p-1 text-[#94A3B8] hover:text-rose-400">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <div class="space-y-1 border-t border-[#2F3540] pt-2">
+                ${songsHtml}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        container.querySelectorAll('[data-activate-pl]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.activePlaylistId = btn.dataset.activatePl;
+            const pl = state.playlists.find((p) => p.id === state.activePlaylistId);
+            if (pl && pl.songIds.length > 0) {
+              selectSong(pl.songIds[0]);
+            }
+            saveState();
+            renderAll();
+            showToast(`Activated setlist: ${pl.name}`, 'cyan');
+          });
+        });
+
+        container.querySelectorAll('[data-play-song]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.activePlaylistId = btn.dataset.playPl;
+            selectSong(btn.dataset.playSong);
+            saveState();
+            renderAll();
+          });
+        });
+
+        container.querySelectorAll('[data-move-up]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const [plId, idxStr] = btn.dataset.moveUp.split(':');
+            const idx = Number(idxStr);
+            const pl = state.playlists.find((p) => p.id === plId);
+            if (pl && idx > 0) {
+              [pl.songIds[idx - 1], pl.songIds[idx]] = [pl.songIds[idx], pl.songIds[idx - 1]];
+              saveState();
+              renderSidebarPlaylists();
+              renderSetlistIndicator();
+              if (window.lucide) window.lucide.createIcons();
+            }
+          });
+        });
+
+        container.querySelectorAll('[data-move-down]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const [plId, idxStr] = btn.dataset.moveDown.split(':');
+            const idx = Number(idxStr);
+            const pl = state.playlists.find((p) => p.id === plId);
+            if (pl && idx < pl.songIds.length - 1) {
+              [pl.songIds[idx + 1], pl.songIds[idx]] = [pl.songIds[idx], pl.songIds[idx + 1]];
+              saveState();
+              renderSidebarPlaylists();
+              renderSetlistIndicator();
+              if (window.lucide) window.lucide.createIcons();
+            }
+          });
+        });
+
+        container.querySelectorAll('[data-remove-from-pl]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const [plId, idxStr] = btn.dataset.removeFromPl.split(':');
+            const idx = Number(idxStr);
+            const pl = state.playlists.find((p) => p.id === plId);
+            if (pl) {
+              pl.songIds.splice(idx, 1);
+              saveState();
+              renderSidebarPlaylists();
+              renderSetlistIndicator();
+              if (window.lucide) window.lucide.createIcons();
+            }
+          });
+        });
+
+        container.querySelectorAll('[data-delete-pl]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const plId = btn.dataset.deletePl;
+            openConfirm('Delete Setlist', 'Remove this setlist? Your charts will remain safe in the library.', () => {
+              state.playlists = state.playlists.filter((p) => p.id !== plId);
+              if (state.activePlaylistId === plId) state.activePlaylistId = null;
+              saveState();
+              renderAll();
+              showToast('Setlist deleted', 'amber');
+            });
+          });
+        });
+      }
+
+      function renderActiveChart() {
+        const song = getActiveSong();
+        if (!song) return;
+
+        const isDarkSheet = state.chartTheme === 'dark';
+        const soundingKey = transposeChordSymbol(song.key, state.transpose, state.preferFlats);
+        const shapeKey = state.capo > 0
+          ? transposeChordSymbol(soundingKey, -state.capo, state.preferFlats)
+          : soundingKey;
+
+        // Top Toolbar Transpose Display
+        document.getElementById('display-current-key').textContent = soundingKey;
+        const offsetSign = state.transpose > 0 ? `+${state.transpose}` : `${state.transpose}`;
+        document.getElementById('display-transpose-offset').textContent = `(${offsetSign})`;
+        document.getElementById('capo-select').value = String(state.capo);
+
+        // Chart Sheet Metadata Pills
+        document.getElementById('chart-meta-key-badge').textContent = `KEY: ${soundingKey}`;
+        const capoBadge = document.getElementById('chart-meta-capo-badge');
+        if (state.capo > 0) {
+          capoBadge.classList.remove('hidden');
+          capoBadge.textContent = `CAPO ${state.capo} (PLAY ${shapeKey})`;
+        } else {
+          capoBadge.classList.add('hidden');
+        }
+
+        const bpm = Number(song.bpm) || 75;
+        const beatDurationSec = (60 / bpm).toFixed(2);
+        document.getElementById('chart-meta-bpm').textContent = `${bpm} BPM`;
+        document.getElementById('header-bpm-dot').style.animationDuration = `${beatDurationSec}s`;
+        document.getElementById('stage-bpm-text').textContent = `${bpm} BPM`;
+        document.getElementById('stage-bpm-dot').style.animationDuration = `${beatDurationSec}s`;
+
+        document.getElementById('chart-meta-time-badge').textContent = song.timeSignature || '4/4';
+        document.getElementById('chart-song-title').textContent = song.title;
+        document.getElementById('chart-song-artist').textContent = song.artist || '';
+
+        // Stage Mode HUD
+        document.getElementById('stage-hud-title').textContent = song.title;
+        document.getElementById('stage-hud-key').textContent = state.capo > 0
+          ? `KEY: ${soundingKey} (CAPO ${state.capo} -> ${shapeKey})`
+          : `KEY: ${soundingKey}`;
+
+        const notesBox = document.getElementById('chart-song-notes-box');
+        if (song.notes && song.notes.trim()) {
+          notesBox.classList.remove('hidden');
+          document.getElementById('chart-song-notes').textContent = song.notes;
+        } else {
+          notesBox.classList.add('hidden');
+        }
+
+        // Parse & Render ChordPro Chart + Extract Sections for Song Map
+        const effectiveSemitones = state.transpose - state.capo;
+        const parsed = parseAndRenderChordPro(song.content, effectiveSemitones, state.preferFlats, isDarkSheet);
+        const chartContainer = document.getElementById('chord-chart-render');
+        chartContainer.style.fontSize = `${state.fontSize}px`;
+        chartContainer.classList.toggle('chart-two-col', state.columns === 2);
+        chartContainer.innerHTML = parsed.html;
+
+        // Render Iconic ChartBuilder Song Map Bar
+        renderSongMapBar(parsed.sections);
+
+        document.getElementById('font-size-label').textContent = `${state.fontSize}px`;
+        document.getElementById('col-label').textContent = state.columns === 2 ? '2 Col' : '1 Col';
+      }
+
+      function renderSongMapBar(sections) {
+        const container = document.getElementById('song-map-pills');
+        if (!sections || sections.length === 0) {
+          container.innerHTML = '<span class="text-[11px] text-[#94A3B8] italic">Add {Verse 1} or [Chorus] tags to build a Song Map</span>';
+          return;
+        }
+
+        container.innerHTML = sections.map((sec) => `
+          <button data-jump-sec="${sec.id}" style="background-color: ${sec.hex};" class="px-2.5 py-1 rounded-md text-white font-extrabold text-[10px] uppercase tracking-wider shadow-sm hover:opacity-90 active:scale-95 transition whitespace-nowrap">
+            ${escapeHtml(sec.title)}
+          </button>
+        `).join('');
+
+        container.querySelectorAll('[data-jump-sec]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = document.getElementById(btn.dataset.jumpSec);
+            const scroller = document.getElementById('chart-scroll-container');
+            if (target && scroller) {
+              const topPos = target.offsetTop - 90;
+              scroller.scrollTo({ top: Math.max(0, topPos), behavior: 'smooth' });
+              target.classList.remove('section-highlight-flash');
+              void target.offsetWidth;
+              target.classList.add('section-highlight-flash');
+              setTimeout(() => target.classList.remove('section-highlight-flash'), 900);
+            }
+          });
+        });
+      }
+
+      function renderSetlistIndicator() {
+        const list = getActiveSetlistSongs();
+        const idx = list.findIndex((s) => s.id === state.activeSongId);
+        const pl = state.playlists.find((p) => p.id === state.activePlaylistId);
+
+        document.getElementById('setlist-indicator-name').textContent = pl ? pl.name : 'All Songs Library';
+        document.getElementById('setlist-indicator-pos').textContent = `Song ${Math.max(1, idx + 1)} of ${list.length}`;
+
+        const nextSong = idx >= 0 && idx < list.length - 1 ? list[idx + 1] : list[0];
+        if (nextSong && list.length > 1) {
+          document.getElementById('next-up-title').textContent = nextSong.title;
+        } else {
+          document.getElementById('next-up-title').textContent = 'End of Set';
+        }
+      }
+
+      function selectSong(songId) {
+        state.activeSongId = songId;
+        state.transpose = 0;
+        state.capo = 0;
+        document.getElementById('chart-scroll-container').scrollTo({ top: 0, behavior: 'smooth' });
+        saveState();
+        renderAll();
+      }
+
+      function stepSong(direction) {
+        const list = getActiveSetlistSongs();
+        if (!list.length) return;
+        const idx = list.findIndex((s) => s.id === state.activeSongId);
+        const nextIdx = (idx + direction + list.length) % list.length;
+        selectSong(list[nextIdx].id);
+        showToast(`Loaded: ${list[nextIdx].title}`, 'cyan');
+      }
+
+      // =========================================================================
+      // 8. AUTO-SCROLL ENGINE
+      // =========================================================================
+      function toggleAutoScroll(forceState) {
+        state.autoScroll = typeof forceState === 'boolean' ? forceState : !state.autoScroll;
+        const btn = document.getElementById('autoscroll-toggle-btn');
+        const icon = document.getElementById('autoscroll-icon');
+        const stageBtn = document.getElementById('stage-scroll-btn');
+
+        if (state.autoScroll) {
+          btn.classList.add('ring-2', 'ring-[#00AEEF]');
+          icon.setAttribute('data-lucide', 'pause');
+          stageBtn.innerHTML = '<i data-lucide="pause" class="w-3.5 h-3.5"></i> Pause Scroll';
+          lastScrollTimestamp = performance.now();
+          autoScrollRafId = requestAnimationFrame(autoScrollStep);
+        } else {
+          btn.classList.remove('ring-2', 'ring-[#00AEEF]');
+          icon.setAttribute('data-lucide', 'play');
+          stageBtn.innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i> Auto-Scroll';
+          if (autoScrollRafId) cancelAnimationFrame(autoScrollRafId);
+        }
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function autoScrollStep(now) {
+        if (!state.autoScroll) return;
+        const dt = (now - lastScrollTimestamp) / 1000;
+        lastScrollTimestamp = now;
+        const container = document.getElementById('chart-scroll-container');
+        const pxPerSec = state.scrollSpeed * 14;
+        container.scrollTop += pxPerSec * dt;
+
+        if (container.scrollTop + container.clientHeight >= container.scrollHeight - 2) {
+          toggleAutoScroll(false);
+          return;
+        }
+        autoScrollRafId = requestAnimationFrame(autoScrollStep);
+      }
+
+      // =========================================================================
+      // 9. M-VAVE CHOCOLATE & WEB MIDI / KEYBOARD HID INTEGRATION
+      // =========================================================================
+      function initWebMIDI() {
+        const dot = document.getElementById('midi-status-dot');
+        const label = document.getElementById('midi-status-label');
+        const listEl = document.getElementById('midi-devices-list');
+
+        if (!navigator.requestMIDIAccess) {
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+          label.textContent = 'HID / Virtual';
+          listEl.innerHTML = `
+            <div class="text-amber-400 font-semibold">Web MIDI API not available in this browser frame.</div>
+            <div class="text-[#94A3B8]">Bluetooth HID Keyboard Mode (PageUp/PageDown/Arrows) & Virtual Pedalboard remain 100% active!</div>
+          `;
+          return;
+        }
+
+        navigator.requestMIDIAccess({ sysex: false }).then(
+          (midiAccess) => {
+            function updateDevices() {
+              const inputs = Array.from(midiAccess.inputs.values());
+              if (inputs.length === 0) {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+                label.textContent = 'No MIDI (Ready)';
+                listEl.innerHTML = `
+                  <div class="text-[#F8FAFC]">No USB/BLE MIDI pedals detected yet.</div>
+                  <div class="text-[#94A3B8] text-[11px]">Connect your M-VAVE Chocolate via USB or Bluetooth MIDI, or use Bluetooth HID Keyboard mode.</div>
+                `;
+              } else {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-[#00AEEF] shadow-[0_0_8px_#00AEEF]';
+                label.textContent = `MIDI (${inputs.length})`;
+                listEl.innerHTML = inputs.map((inp) => `
+                  <div class="flex items-center justify-between bg-[#00AEEF]/15 border border-[#00AEEF]/40 px-2.5 py-1.5 rounded-lg">
+                    <span class="font-bold text-[#00AEEF]">${escapeHtml(inp.name || 'MIDI Controller')}</span>
+                    <span class="text-[10px] uppercase font-mono text-[#00AEEF]">Connected</span>
+                  </div>
+                `).join('');
+              }
+
+              inputs.forEach((input) => {
+                input.onmidimessage = handleIncomingMidiMessage;
+              });
+            }
+
+            updateDevices();
+            midiAccess.onstatechange = updateDevices;
+          },
+          (err) => {
+            dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+            label.textContent = 'HID Mode';
+            listEl.innerHTML = `<div class="text-amber-400">MIDI permission restricted (${escapeHtml(err.message)}). Bluetooth Keyboard HID & Virtual Pedalboard are active.</div>`;
+          }
+        );
+      }
+
+      function logMidiEvent(msg) {
+        const logBox = document.getElementById('midi-live-log');
+        const entry = document.createElement('div');
+        const time = new Date().toLocaleTimeString([], { hour12: false, minute: '2-digit', second: '2-digit' });
+        entry.innerHTML = `<span class="text-[#94A3B8]">[${time}]</span> <span class="text-[#00AEEF]">${escapeHtml(msg)}</span>`;
+        logBox.prepend(entry);
+        while (logBox.children.length > 25) {
+          logBox.removeChild(logBox.lastChild);
+        }
+        document.getElementById('pedal-last-signal').textContent = msg;
+      }
+
+      function handleIncomingMidiMessage(event) {
+        const [status, data1, data2] = event.data;
+        const command = status & 0xf0;
+        const channel = status & 0x0f;
+
+        let parsed = null;
+        if (command === 0xc0) {
+          parsed = { type: 'pc', channel, number: data1 };
+          logMidiEvent(`PC #${data1} (Ch ${channel + 1})`);
+        } else if (command === 0xb0 && data2 > 0) {
+          parsed = { type: 'cc', channel, number: data1 };
+          logMidiEvent(`CC #${data1} Val:${data2} (Ch ${channel + 1})`);
+        } else if (command === 0x90 && data2 > 0) {
+          parsed = { type: 'note', channel, number: data1 };
+          logMidiEvent(`Note ${data1} Vel:${data2} (Ch ${channel + 1})`);
+        }
+
+        if (!parsed) return;
+
+        if (state.learningSwitchId) {
+          const binding = state.midiBindings.find((b) => b.id === state.learningSwitchId);
+          if (binding) {
+            binding.type = parsed.type;
+            binding.channel = parsed.channel;
+            binding.number = parsed.number;
+            state.learningSwitchId = null;
+            saveState();
+            renderMidiMappingTable();
+            showToast(`Bound ${binding.label} to ${formatBindingSignal(binding)}`, 'cyan');
+          }
+          return;
+        }
+
+        const matched = state.midiBindings.find(
+          (b) => b.type === parsed.type && b.number === parsed.number
+        );
+        if (matched) {
+          triggerPedalSwitch(matched.id);
+        }
+      }
+
+      window.addEventListener('keydown', (e) => {
+        const tag = (e.target.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+        if (state.learningSwitchId) {
+          e.preventDefault();
+          const binding = state.midiBindings.find((b) => b.id === state.learningSwitchId);
+          if (binding) {
+            binding.keyCode = e.code;
+            state.learningSwitchId = null;
+            saveState();
+            renderMidiMappingTable();
+            showToast(`Bound ${binding.label} HID Key to ${e.code}`, 'cyan');
+          }
+          return;
+        }
+
+        const matched = state.midiBindings.find((b) => b.keyCode === e.code);
+        if (matched) {
+          e.preventDefault();
+          logMidiEvent(`HID Key: ${e.code}`);
+          triggerPedalSwitch(matched.id);
+        }
+      });
+
+      function triggerPedalSwitch(switchId) {
+        const binding = state.midiBindings.find((b) => b.id === switchId);
+        if (!binding) return;
+
+        const btn = document.querySelector(`.virtual-pedal-btn[data-pedal="${switchId}"]`);
+        if (btn) {
+          btn.classList.remove('pedal-triggered');
+          void btn.offsetWidth;
+          btn.classList.add('pedal-triggered');
+        }
+
+        executeStageAction(binding.action);
+      }
+
+      function executeStageAction(action) {
+        const scroller = document.getElementById('chart-scroll-container');
+        const stepPx = Math.round(scroller.clientHeight * 0.55);
+
+        switch (action) {
+          case 'scrollDown':
+            scroller.scrollBy({ top: stepPx, behavior: 'smooth' });
+            break;
+          case 'scrollUp':
+            scroller.scrollBy({ top: -stepPx, behavior: 'smooth' });
+            break;
+          case 'nextSong':
+            stepSong(1);
+            break;
+          case 'prevSong':
+            stepSong(-1);
+            break;
+          case 'toggleScroll':
+            toggleAutoScroll();
+            break;
+          case 'transposeUp':
+            changeTranspose(1);
+            break;
+          case 'transposeDown':
+            changeTranspose(-1);
+            break;
+          case 'toggleStage':
+            toggleStageMode();
+            break;
+        }
+      }
+
+      function formatBindingSignal(b) {
+        const midiStr = b.type === 'pc'
+          ? `PC #${b.number}`
+          : b.type === 'cc'
+            ? `CC #${b.number}`
+            : `Note #${b.number}`;
+        return `${midiStr} / Key: ${b.keyCode || 'None'}`;
+      }
+
+      function renderVirtualPedalLabels() {
+        ['A', 'B', 'C', 'D'].forEach((sw) => {
+          const b = state.midiBindings.find((item) => item.id === sw);
+          const act = AVAILABLE_ACTIONS.find((a) => a.value === (b && b.action));
+          const el = document.getElementById(`pedal-label-${sw}`);
+          if (el && act) el.textContent = act.label;
+        });
+      }
+
+      function renderMidiMappingTable() {
+        const tbody = document.getElementById('midi-mapping-tbody');
+        tbody.innerHTML = state.midiBindings.map((b) => {
+          const isLearning = state.learningSwitchId === b.id;
+          const optionsHtml = AVAILABLE_ACTIONS.map((act) =>
+            `<option value="${act.value}" ${act.value === b.action ? 'selected' : ''}>${act.label}</option>`
+          ).join('');
+
+          return `
+            <tr>
+              <td class="py-2.5 px-3 font-mono font-bold text-[#F8FAFC]">${escapeHtml(b.label)}</td>
+              <td class="py-2.5 px-3 font-mono text-[11px] text-[#00AEEF]">${escapeHtml(formatBindingSignal(b))}</td>
+              <td class="py-2.5 px-3">
+                <select data-bind-action="${b.id}" class="bg-[#262B33] border border-[#2F3540] rounded-lg px-2.5 py-1.5 text-xs text-[#F8FAFC] focus:outline-none focus:border-[#00AEEF]">
+                  ${optionsHtml}
+                </select>
+              </td>
+              <td class="py-2.5 px-3 text-right">
+                <button data-learn-btn="${b.id}" class="px-3 py-1.5 rounded-lg text-[11px] font-bold transition ${
+                  isLearning
+                    ? 'bg-amber-500 text-slate-950 animate-pulse'
+                    : 'bg-[#262B33] hover:bg-[#00AEEF]/20 text-[#00AEEF] border border-[#2F3540]'
+                }">
+                  ${isLearning ? 'Press Pedal...' : 'MIDI Learn'}
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.querySelectorAll('[data-bind-action]').forEach((sel) => {
+          sel.addEventListener('change', () => {
+            const b = state.midiBindings.find((item) => item.id === sel.dataset.bindAction);
+            if (b) {
+              b.action = sel.value;
+              saveState();
+              renderVirtualPedalLabels();
+            }
+          });
+        });
+
+        tbody.querySelectorAll('[data-learn-btn]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.learnBtn;
+            state.learningSwitchId = state.learningSwitchId === id ? null : id;
+            renderMidiMappingTable();
+          });
+        });
+      }
+
+      // =========================================================================
+      // 10. PDF EXPORT (jsPDF — ChartBuilder Styled) & PDF IMPORT (PDF.js)
+      // =========================================================================
+      function exportSingleSongPDF(song) {
+        if (!window.jspdf) {
+          showToast('PDF library still loading, please try again.', 'amber');
+          return;
+        }
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ unit: 'pt', format: 'letter' });
+        renderSongPageToJsPDF(doc, song, state.transpose, state.preferFlats);
+        const safeFilename = (song.title || 'ChordChart').replace(/[^a-z0-9]/gi, '_');
+        doc.save(`${safeFilename}.pdf`);
+        showToast(`Exported "${song.title}.pdf"`, 'cyan');
+      }
+
+      function exportSetbookPDF() {
+        if (!window.jspdf) {
+          showToast('PDF library still loading, please try again.', 'amber');
+          return;
+        }
+        const songs = getActiveSetlistSongs();
+        if (!songs.length) return;
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ unit: 'pt', format: 'letter' });
+
+        songs.forEach((song, index) => {
+          if (index > 0) doc.addPage();
+          const t = song.id === state.activeSongId ? state.transpose : 0;
+          renderSongPageToJsPDF(doc, song, t, state.preferFlats);
+        });
+
+        const pl = state.playlists.find((p) => p.id === state.activePlaylistId);
+        const setName = pl ? pl.name : 'ChartBuilder_Setbook';
+        doc.save(`${setName.replace(/[^a-z0-9]/gi, '_')}.pdf`);
+        showToast(`Exported Setbook PDF (${songs.length} charts)`, 'cyan');
+      }
+
+      function renderSongPageToJsPDF(doc, song, semitones, useFlats) {
+        const margin = 48;
+        let y = 54;
+        const soundingKey = transposeChordSymbol(song.key, semitones, useFlats);
+
+        // Title
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(20);
+        doc.setTextColor(15, 23, 42);
+        doc.text(song.title, margin, y);
+        y += 18;
+
+        // Subtitle & Metadata
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10);
+        doc.setTextColor(0, 136, 204);
+        doc.text(`KEY: ${soundingKey}`, margin, y);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(71, 85, 105);
+        doc.text(
+          `   |   ${song.artist || 'Unknown Artist'}   |   BPM: ${song.bpm || 75}   |   Time: ${song.timeSignature || '4/4'}`,
+          margin + 54,
+          y
+        );
+        y += 12;
+
+        doc.setDrawColor(203, 213, 225);
+        doc.line(margin, y, 564, y);
+        y += 22;
+
+        const lines = (song.content || '').split(/\r?\n/);
+        for (const line of lines) {
+          if (y > 730) {
+            doc.addPage();
+            y = 54;
+          }
+          const trimmed = line.trim();
+          if (!trimmed) {
+            y += 10;
+            continue;
+          }
+
+          const secMatch = trimmed.match(/^\{(.+)\}$/);
+          if (secMatch) {
+            y += 6;
+            const secTitle = secMatch[1];
+            const colorMeta = getSectionColorMeta(secTitle);
+            // Parse hex to RGB for ChartBuilder section header in PDF
+            const r = parseInt(colorMeta.hex.slice(1, 3), 16);
+            const g = parseInt(colorMeta.hex.slice(3, 5), 16);
+            const b = parseInt(colorMeta.hex.slice(5, 7), 16);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(10);
+            doc.setTextColor(r, g, b);
+            doc.text(secTitle.toUpperCase(), margin, y);
+            y += 15;
+            continue;
+          }
+
+          let chordRow = '';
+          let lyricRow = '';
+          const regex = /\[([^\]]+)\]/g;
+          let lastIdx = 0;
+          let match;
+
+          while ((match = regex.exec(line)) !== null) {
+            const textBefore = line.slice(lastIdx, match.index);
+            lyricRow += textBefore;
+            while (chordRow.length < lyricRow.length) chordRow += ' ';
+            const transposed = transposeChordSymbol(match[1].trim(), semitones, useFlats);
+            chordRow += transposed + ' ';
+            lastIdx = regex.lastIndex;
+          }
+          lyricRow += line.slice(lastIdx);
+
+          if (chordRow.trim().length > 0) {
+            doc.setFont('courier', 'bold');
+            doc.setFontSize(10.5);
+            doc.setTextColor(0, 136, 204); // MultiTracks Cyan-Blue chords in PDF
+            doc.text(chordRow, margin, y);
+            y += 12;
+          }
+
+          if (lyricRow.trim().length > 0) {
+            doc.setFont('courier', 'normal');
+            doc.setFontSize(10.5);
+            doc.setTextColor(15, 23, 42);
+            doc.text(lyricRow, margin, y);
+            y += 15;
+          }
+        }
+      }
+
+      async function handlePdfUpload(file) {
+        if (!window.pdfjsLib) {
+          showToast('PDF.js is still loading. Try again in a moment.', 'amber');
+          return;
+        }
+        try {
+          showToast('Extracting chord sheet from PDF...', 'cyan');
+          const arrayBuffer = await file.arrayBuffer();
+          const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+          let fullText = '';
+
+          for (let p = 1; p <= pdf.numPages; p++) {
+            const page = await pdf.getPage(p);
+            const content = await page.getTextContent();
+            const rows = [];
+            for (const item of content.items) {
+              const y = Math.round(item.transform[5] / 4) * 4;
+              let row = rows.find((r) => Math.abs(r.y - y) <= 4);
+              if (!row) {
+                row = { y, items: [] };
+                rows.push(row);
+              }
+              row.items.push({ x: item.transform[4], str: item.str });
+            }
+            rows.sort((a, b) => b.y - a.y);
+            for (const r of rows) {
+              r.items.sort((a, b) => a.x - b.x);
+              fullText += r.items.map((it) => it.str).join(' ') + '\n';
+            }
+            fullText += '\n';
+          }
+
+          document.getElementById('pdf-song-title').value = file.name.replace(/\.pdf$/i, '');
+          document.getElementById('pdf-extracted-text').value = fullText.trim();
+          document.getElementById('pdf-import-modal').classList.remove('hidden');
+        } catch (err) {
+          console.error(err);
+          showToast('Could not parse PDF file.', 'rose');
+        }
+      }
+
+      // =========================================================================
+      // 11. SONG EDITOR, TRANSPOSE HELPERS, STAGE MODE & TOASTS
+      // =========================================================================
+      function changeTranspose(delta) {
+        state.transpose = ((state.transpose + delta + 11) % 23) - 11;
+        if (state.transpose > 11) state.transpose -= 12;
+        if (state.transpose < -11) state.transpose += 12;
+        renderActiveChart();
+      }
+
+      function toggleStageMode(force) {
+        state.stageMode = typeof force === 'boolean' ? force : !state.stageMode;
+        const navbar = document.getElementById('top-navbar');
+        const sidebar = document.getElementById('left-sidebar');
+        const ribbon = document.getElementById('stage-control-ribbon');
+        const hud = document.getElementById('live-stage-hud');
+
+        if (state.stageMode) {
+          navbar.classList.add('hidden');
+          sidebar.classList.add('hidden');
+          ribbon.classList.add('hidden');
+          hud.classList.remove('hidden');
+          if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(() => {});
+          }
+          showToast('LIVE STAGE MODE — Song Map & Pedals Ready', 'cyan');
+        } else {
+          navbar.classList.remove('hidden');
+          sidebar.classList.remove('hidden');
+          ribbon.classList.remove('hidden');
+          hud.classList.add('hidden');
+          if (document.fullscreenElement && document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+          }
+        }
+      }
+
+      function openSongEditor(songToEdit = null) {
+        state.editingSongId = songToEdit ? songToEdit.id : null;
+        document.getElementById('editor-modal-heading').textContent = songToEdit ? 'Edit Chord Chart' : 'Create New Chart';
+        document.getElementById('delete-song-in-editor-btn').classList.toggle('hidden', !songToEdit);
+
+        document.getElementById('edit-title').value = songToEdit ? songToEdit.title : '';
+        document.getElementById('edit-artist').value = songToEdit ? (songToEdit.artist || '') : '';
+        document.getElementById('edit-key').value = songToEdit ? (songToEdit.key || 'G') : 'G';
+        document.getElementById('edit-bpm').value = songToEdit ? (songToEdit.bpm || 75) : 75;
+        document.getElementById('edit-time').value = songToEdit ? (songToEdit.timeSignature || '4/4') : '4/4';
+        document.getElementById('edit-notes').value = songToEdit ? (songToEdit.notes || '') : '';
+        document.getElementById('edit-content').value = songToEdit
+          ? songToEdit.content
+          : '{Verse 1}\n[G]Enter your [C]lyrics and [D]chords [G]here\n\n{Chorus}\n[C]Sing it [G]out [D]loud';
+
+        updateEditorLivePreview();
+        document.getElementById('song-editor-modal').classList.remove('hidden');
+      }
+
+      function updateEditorLivePreview() {
+        const raw = document.getElementById('edit-content').value;
+        const parsed = parseAndRenderChordPro(raw, 0, false, false);
+        document.getElementById('editor-live-preview').innerHTML = parsed.html;
+      }
+
+      function showToast(message, color = 'cyan') {
+        const container = document.getElementById('toast-container');
+        const colors = {
+          cyan: 'border-[#00AEEF]/60 bg-[#1E2229] text-[#00AEEF]',
+          amber: 'border-amber-500/60 bg-[#1E2229] text-amber-300',
+          rose: 'border-rose-500/60 bg-[#1E2229] text-rose-300'
+        };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs font-bold flex items-center justify-between gap-3 transition-all ${colors[color] || colors.cyan}`;
+        toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          setTimeout(() => toast.remove(), 250);
+        }, 2800);
+      }
+
+      function openConfirm(title, message, onConfirm) {
+        const modal = document.getElementById('confirm-modal');
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        modal.classList.remove('hidden');
+
+        const okBtn = document.getElementById('confirm-ok-btn');
+        const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+        const cleanup = () => {
+          modal.classList.add('hidden');
+          okBtn.onclick = null;
+          cancelBtn.onclick = null;
+        };
+        cancelBtn.onclick = cleanup;
+        okBtn.onclick = () => {
+          cleanup();
+          onConfirm();
+        };
+      }
+
+      // =========================================================================
+      // 12. EVENT LISTENERS WIRING
+      // =========================================================================
+      function bindEvents() {
+        document.getElementById('toggle-sidebar-btn').addEventListener('click', () => {
+          const sb = document.getElementById('left-sidebar');
+          if (window.innerWidth < 768) {
+            sb.classList.toggle('-translate-x-full');
+          } else {
+            sb.classList.toggle('hidden');
+          }
+        });
+
+        document.getElementById('tab-songs-btn').addEventListener('click', () => {
+          document.getElementById('sidebar-songs-view').classList.remove('hidden');
+          document.getElementById('sidebar-playlists-view').classList.add('hidden');
+          document.getElementById('tab-songs-btn').className = 'py-2 px-3 rounded-lg text-xs font-bold bg-[#00AEEF] text-white transition flex items-center justify-center gap-1.5';
+          document.getElementById('tab-playlists-btn').className = 'py-2 px-3 rounded-lg text-xs font-bold text-[#94A3B8] hover:text-white transition flex items-center justify-center gap-1.5';
+        });
+
+        document.getElementById('tab-playlists-btn').addEventListener('click', () => {
+          document.getElementById('sidebar-playlists-view').classList.remove('hidden');
+          document.getElementById('sidebar-songs-view').classList.add('hidden');
+          document.getElementById('tab-playlists-btn').className = 'py-2 px-3 rounded-lg text-xs font-bold bg-[#00AEEF] text-white transition flex items-center justify-center gap-1.5';
+          document.getElementById('tab-songs-btn').className = 'py-2 px-3 rounded-lg text-xs font-bold text-[#94A3B8] hover:text-white transition flex items-center justify-center gap-1.5';
+        });
+
+        document.getElementById('song-search-input').addEventListener('input', () => {
+          renderSidebarSongs();
+          if (window.lucide) window.lucide.createIcons();
+        });
+
+        document.getElementById('create-playlist-btn').addEventListener('click', () => {
+          const input = document.getElementById('new-playlist-name');
+          const name = input.value.trim();
+          if (!name) return;
+          const newPl = { id: 'pl-' + Date.now(), name, songIds: [state.activeSongId] };
+          state.playlists.push(newPl);
+          state.activePlaylistId = newPl.id;
+          input.value = '';
+          saveState();
+          renderAll();
+          showToast(`Created setlist "${name}"`, 'cyan');
+        });
+
+        document.getElementById('use-all-songs-btn').addEventListener('click', () => {
+          state.activePlaylistId = null;
+          saveState();
+          renderAll();
+          showToast('Playing from All Songs Library', 'cyan');
+        });
+
+        document.getElementById('prev-song-top-btn').addEventListener('click', () => stepSong(-1));
+        document.getElementById('next-song-top-btn').addEventListener('click', () => stepSong(1));
+        document.getElementById('stage-next-btn').addEventListener('click', () => stepSong(1));
+
+        document.getElementById('transpose-down-btn').addEventListener('click', () => changeTranspose(-1));
+        document.getElementById('transpose-up-btn').addEventListener('click', () => changeTranspose(1));
+        document.getElementById('enharmonic-toggle-btn').addEventListener('click', () => {
+          state.preferFlats = !state.preferFlats;
+          renderActiveChart();
+          showToast(state.preferFlats ? 'Displaying Flats (♭)' : 'Displaying Sharps (♯)', 'cyan');
+        });
+        document.getElementById('capo-select').addEventListener('change', (e) => {
+          state.capo = Number(e.target.value);
+          renderActiveChart();
+        });
+        document.getElementById('commit-transpose-btn').addEventListener('click', () => {
+          const song = getActiveSong();
+          if (!song || state.transpose === 0) {
+            showToast('Transpose key first before committing.', 'amber');
+            return;
+          }
+          song.key = transposeChordSymbol(song.key, state.transpose, state.preferFlats);
+          song.content = song.content.replace(/\[([^\]]+)\]/g, (_, chord) => {
+            return `[${transposeChordSymbol(chord.trim(), state.transpose, state.preferFlats)}]`;
+          });
+          state.transpose = 0;
+          saveState();
+          renderAll();
+          showToast(`Saved new key (${song.key}) permanently!`, 'cyan');
+        });
+
+        document.getElementById('autoscroll-toggle-btn').addEventListener('click', () => toggleAutoScroll());
+        document.getElementById('stage-scroll-btn').addEventListener('click', () => toggleAutoScroll());
+        document.getElementById('autoscroll-speed-slider').addEventListener('input', (e) => {
+          state.scrollSpeed = Number(e.target.value);
+          document.getElementById('autoscroll-speed-val').textContent = `${state.scrollSpeed}x`;
+          saveState();
+        });
+
+        document.getElementById('font-down-btn').addEventListener('click', () => {
+          state.fontSize = Math.max(14, state.fontSize - 2);
+          saveState();
+          renderActiveChart();
+        });
+        document.getElementById('font-up-btn').addEventListener('click', () => {
+          state.fontSize = Math.min(36, state.fontSize + 2);
+          saveState();
+          renderActiveChart();
+        });
+        document.getElementById('col-toggle-btn').addEventListener('click', () => {
+          state.columns = state.columns === 1 ? 2 : 1;
+          saveState();
+          renderActiveChart();
+        });
+
+        // Toggle ChartBuilder Classic Light Sheet vs Stage Dark Sheet
+        function handleSheetThemeSwitch() {
+          state.chartTheme = state.chartTheme === 'light' ? 'dark' : 'light';
+          saveState();
+          renderAll();
+          showToast(
+            state.chartTheme === 'light' ? 'ChartBuilder Classic White Sheet' : 'Stage Dark Sheet Mode',
+            'cyan'
+          );
+        }
+        document.getElementById('theme-toggle-btn').addEventListener('click', handleSheetThemeSwitch);
+        document.getElementById('stage-theme-quick-btn').addEventListener('click', handleSheetThemeSwitch);
+
+        document.getElementById('enter-stage-mode-btn').addEventListener('click', () => toggleStageMode(true));
+        document.getElementById('exit-stage-mode-btn').addEventListener('click', () => toggleStageMode(false));
+
+        document.querySelectorAll('.virtual-pedal-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const sw = btn.dataset.pedal;
+            logMidiEvent(`Virtual Switch ${sw}`);
+            triggerPedalSwitch(sw);
+          });
+        });
+
+        document.getElementById('open-midi-modal-btn').addEventListener('click', () => {
+          renderMidiMappingTable();
+          document.getElementById('midi-config-modal').classList.remove('hidden');
+        });
+        document.getElementById('close-midi-modal-btn').addEventListener('click', () => {
+          state.learningSwitchId = null;
+          document.getElementById('midi-config-modal').classList.add('hidden');
+        });
+        document.getElementById('done-midi-modal-btn').addEventListener('click', () => {
+          state.learningSwitchId = null;
+          document.getElementById('midi-config-modal').classList.add('hidden');
+        });
+        document.getElementById('refresh-midi-btn').addEventListener('click', initWebMIDI);
+        document.getElementById('clear-midi-log-btn').addEventListener('click', () => {
+          document.getElementById('midi-live-log').innerHTML = '';
+        });
+
+        document.getElementById('preset-mvave-pc-btn').addEventListener('click', () => {
+          state.midiBindings.forEach((b, i) => {
+            b.type = 'pc';
+            b.number = i;
+          });
+          saveState();
+          renderMidiMappingTable();
+          showToast('Applied M-VAVE Program Change A (PC 0–3)', 'cyan');
+        });
+        document.getElementById('preset-mvave-cc-btn').addEventListener('click', () => {
+          state.midiBindings.forEach((b, i) => {
+            b.type = 'cc';
+            b.number = 20 + i;
+          });
+          saveState();
+          renderMidiMappingTable();
+          showToast('Applied M-VAVE Custom CC Mode (CC #20–23)', 'cyan');
+        });
+        document.getElementById('preset-mvave-hid-btn').addEventListener('click', () => {
+          const hidKeys = ['PageDown', 'PageUp', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyF'];
+          state.midiBindings.forEach((b, i) => {
+            b.keyCode = hidKeys[i] || b.keyCode;
+          });
+          saveState();
+          renderMidiMappingTable();
+          showToast('Applied Bluetooth HID Keyboard Preset', 'cyan');
+        });
+
+        document.getElementById('new-song-btn').addEventListener('click', () => openSongEditor(null));
+        document.getElementById('edit-song-btn').addEventListener('click', () => openSongEditor(getActiveSong()));
+        document.getElementById('close-editor-modal-btn').addEventListener('click', () => {
+          document.getElementById('song-editor-modal').classList.add('hidden');
+        });
+        document.getElementById('cancel-editor-btn').addEventListener('click', () => {
+          document.getElementById('song-editor-modal').classList.add('hidden');
+        });
+        document.getElementById('edit-content').addEventListener('input', updateEditorLivePreview);
+
+        document.getElementById('convert-plain-to-chordpro-btn').addEventListener('click', () => {
+          const ta = document.getElementById('edit-content');
+          ta.value = convertPlainToChordPro(ta.value);
+          updateEditorLivePreview();
+          showToast('Converted chords above lyrics into ChordPro!', 'cyan');
+        });
+
+        document.getElementById('save-song-btn').addEventListener('click', () => {
+          const title = document.getElementById('edit-title').value.trim();
+          if (!title) {
+            showToast('Please enter a Song Title.', 'amber');
+            return;
+          }
+          const songData = {
+            id: state.editingSongId || 'song-' + Date.now(),
+            title,
+            artist: document.getElementById('edit-artist').value.trim(),
+            key: document.getElementById('edit-key').value,
+            bpm: Number(document.getElementById('edit-bpm').value) || 75,
+            timeSignature: document.getElementById('edit-time').value.trim() || '4/4',
+            notes: document.getElementById('edit-notes').value.trim(),
+            content: document.getElementById('edit-content').value
+          };
+
+          if (state.editingSongId) {
+            const idx = state.songs.findIndex((s) => s.id === state.editingSongId);
+            if (idx >= 0) state.songs[idx] = songData;
+          } else {
+            state.songs.unshift(songData);
+          }
+
+          state.activeSongId = songData.id;
+          state.transpose = 0;
+          saveState();
+          renderAll();
+          document.getElementById('song-editor-modal').classList.add('hidden');
+          showToast(`Saved "${songData.title}"`, 'cyan');
+        });
+
+        document.getElementById('delete-song-in-editor-btn').addEventListener('click', () => {
+          if (state.songs.length <= 1) {
+            showToast('You must keep at least one chart in the library.', 'amber');
+            return;
+          }
+          const targetId = state.editingSongId;
+          openConfirm('Delete Chart', 'Permanently delete this chord chart from your library?', () => {
+            state.songs = state.songs.filter((s) => s.id !== targetId);
+            state.playlists.forEach((pl) => {
+              pl.songIds = pl.songIds.filter((id) => id !== targetId);
+            });
+            state.activeSongId = state.songs[0].id;
+            saveState();
+            renderAll();
+            document.getElementById('song-editor-modal').classList.add('hidden');
+            showToast('Chart deleted', 'amber');
+          });
+        });
+
+        document.getElementById('export-song-pdf-btn').addEventListener('click', () => {
+          exportSingleSongPDF(getActiveSong());
+        });
+        document.getElementById('export-setbook-pdf-btn').addEventListener('click', exportSetbookPDF);
+
+        document.getElementById('pdf-import-input').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (file) handlePdfUpload(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('close-pdf-import-btn').addEventListener('click', () => {
+          document.getElementById('pdf-import-modal').classList.add('hidden');
+        });
+        document.getElementById('cancel-pdf-import-btn').addEventListener('click', () => {
+          document.getElementById('pdf-import-modal').classList.add('hidden');
+        });
+        document.getElementById('pdf-auto-bracket-btn').addEventListener('click', () => {
+          const ta = document.getElementById('pdf-extracted-text');
+          ta.value = convertPlainToChordPro(ta.value);
+          showToast('Auto-bracketed chord lines!', 'cyan');
+        });
+        document.getElementById('save-pdf-song-btn').addEventListener('click', () => {
+          const title = document.getElementById('pdf-song-title').value.trim() || 'Imported PDF Chart';
+          const key = document.getElementById('pdf-song-key').value.trim() || 'C';
+          const content = document.getElementById('pdf-extracted-text').value;
+          const newSong = {
+            id: 'song-' + Date.now(),
+            title,
+            artist: 'Imported from PDF',
+            key,
+            bpm: 75,
+            timeSignature: '4/4',
+            notes: 'Imported via PDF reader.',
+            content
+          };
+          state.songs.unshift(newSong);
+          state.activeSongId = newSong.id;
+          state.transpose = 0;
+          saveState();
+          renderAll();
+          document.getElementById('pdf-import-modal').classList.add('hidden');
+          showToast(`Imported "${title}" to library!`, 'cyan');
+        });
+
+        document.getElementById('export-json-btn').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify({ songs: state.songs, playlists: state.playlists, midiBindings: state.midiBindings }, null, 2)], {
+            type: 'application/json'
+          });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `StageChord_ChartBuilder_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Downloaded JSON backup file', 'cyan');
+        });
+
+        document.getElementById('import-json-input').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const data = JSON.parse(ev.target.result);
+              if (Array.isArray(data.songs) && data.songs.length) {
+                state.songs = data.songs;
+                state.playlists = Array.isArray(data.playlists) ? data.playlists : [];
+                if (Array.isArray(data.midiBindings)) state.midiBindings = data.midiBindings;
+                state.activeSongId = state.songs[0].id;
+                state.activePlaylistId = null;
+                saveState();
+                renderAll();
+                showToast(`Loaded ${state.songs.length} charts from backup!`, 'cyan');
+              } else {
+                showToast('Invalid StageChord backup file.', 'rose');
+              }
+            } catch (err) {
+              showToast('Could not parse JSON file.', 'rose');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+      }
+
+      // =========================================================================
+      // 13. BOOTSTRAP APPLICATION
+      // =========================================================================
+      loadState();
+      bindEvents();
+      renderAll();
+      initWebMIDI();
+    })();
+  </script>
+</body>
+</html>
