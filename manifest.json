@@ -1,0 +1,19 @@
+{
+  "name": "StageChord Pro",
+  "short_name": "StageChord",
+  "description": "Live stage chord chart and MIDI pedalboard controller",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#16191E",
+  "theme_color": "#16191E",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%2316191E'/%3E%3Cpath d='M160 352V160l192-32v192' stroke='%2300AEEF' stroke-width='36' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='136' cy='352' r='44' fill='%2300AEEF'/%3E%3Ccircle cx='328' cy='320' r='44' fill='%2300AEEF'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
