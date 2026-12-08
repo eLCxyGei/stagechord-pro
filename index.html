@@ -696,14 +696,19 @@
       <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
         <!-- Connection Status & Connected MIDI Devices -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="p-4 rounded-xl bg-[#16191E] border border-[#2F3540] space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold uppercase tracking-wider text-[#94A3B8]">Web MIDI Hardware Status</span>
-              <button id="refresh-midi-btn" class="px-2.5 py-1 rounded-lg bg-[#262B33] hover:bg-[#2F3540] text-[11px] font-bold text-[#00AEEF] border border-[#2F3540] transition flex items-center gap-1">
-                <i data-lucide="refresh-cw" class="w-3 h-3"></i> Scan Devices
-              </button>
+          <div class="p-4 rounded-xl bg-[#16191E] border border-[#2F3540] space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <span class="text-xs font-bold uppercase tracking-wider text-[#94A3B8]">MIDI / Bluetooth Status</span>
+              <div class="flex items-center gap-1.5">
+                <button id="connect-ble-midi-btn" class="px-2.5 py-1 rounded-lg bg-[#00AEEF] hover:bg-[#0095D9] text-[11px] font-extrabold text-white transition flex items-center gap-1 shadow-sm">
+                  <i data-lucide="bluetooth" class="w-3 h-3"></i> Pair BLE-MIDI
+                </button>
+                <button id="refresh-midi-btn" class="px-2.5 py-1 rounded-lg bg-[#262B33] hover:bg-[#2F3540] text-[11px] font-bold text-[#00AEEF] border border-[#2F3540] transition flex items-center gap-1">
+                  <i data-lucide="refresh-cw" class="w-3 h-3"></i> Scan USB
+                </button>
+              </div>
             </div>
-            <div id="midi-devices-list" class="text-xs text-[#F8FAFC] space-y-1.5 pt-1">
+            <div id="midi-devices-list" class="text-xs text-[#F8FAFC] space-y-1.5 pt-0.5">
               <div class="text-[#94A3B8] italic">Initializing Web MIDI API...</div>
             </div>
           </div>
@@ -720,6 +725,19 @@
               <div class="text-[#94A3B8]">Waiting for MIDI message or pedal press...</div>
             </div>
           </div>
+        </div>
+
+        <!-- Tablet Bluetooth Connection Guide (Android & iPad) -->
+        <div class="p-3.5 rounded-xl bg-[#00AEEF]/10 border border-[#00AEEF]/35 text-xs space-y-1.5">
+          <div class="font-extrabold text-[#00AEEF] flex items-center gap-1.5">
+            <i data-lucide="tablet-smartphone" class="w-4 h-4"></i> Tablet Bluetooth Connection Guide (M-VAVE Chocolate)
+          </div>
+          <p class="text-[#F8FAFC]/90 leading-relaxed">
+            <strong>1. Android Tablets (Chrome / Edge):</strong> Tap <strong>"Pair BLE-MIDI"</strong> above and select <code class="text-[#00AEEF]">FootCtrl</code> / <code class="text-[#00AEEF]">M-VAVE</code>. <em>(Tip: Do not pair it in your tablet's system Bluetooth settings first, as Android locks BLE-MIDI devices when paired there.)</em>
+          </p>
+          <p class="text-[#F8FAFC]/90 leading-relaxed">
+            <strong>2. iPad / Safari (or Universal Mode):</strong> Apple Safari does not support Web MIDI. Open the free <strong>CubeSuite</strong> app, set your M-VAVE Chocolate to <strong>Keyboard / Page-Turner Mode</strong> (<code class="text-[#00AEEF]">PageDown</code>, <code class="text-[#00AEEF]">PageUp</code>, <code class="text-[#00AEEF]">Left/Right Arrows</code>), pair via tablet Bluetooth, and press any switch—zero MIDI drivers required!
+          </p>
         </div>
 
         <!-- M-VAVE Chocolate One-Click Mode Presets -->
@@ -837,963 +855,163 @@
       }
 
       // =========================================================================
-      // 1. SAMPLE CHARTS & DEFAULT DATA
+      // 9. M-VAVE CHOCOLATE & WEB MIDI / BLE-MIDI / KEYBOARD HID INTEGRATION
       // =========================================================================
-      const DEFAULT_SONGS = [
-        {
-          id: 'song-1',
-          title: 'Amazing Grace (My Chains Are Gone)',
-          artist: 'John Newton / Chris Tomlin',
-          key: 'G',
-          bpm: 72,
-          timeSignature: '4/4',
-          notes: 'Start acoustic only on Verse 1. Full band enters on Chorus 1.',
-          content: `{Intro}
-[G]  |  [C/G]  |  [G]  |  [D/F#]
-
-{Verse 1}
-A[G]mazing grace how [C/G]sweet the [G]sound
-That [G]saved a wretch like [D/F#]me
-I [G]once was lost, but [C/G]now I'm [G]found
-Was [Em]blind, but [D]now I [G]see
-
-{Verse 2}
-'Twas [G]grace that taught my [C/G]heart to [G]fear
-And [G]grace my fears re[D/F#]lieved
-How [G]precious did that [C/G]grace ap[G]pear
-The [Em]hour I [D]first be[G]lieved
-
-{Chorus}
-My chains are [C]gone, I've been set [G/B]free
-My God, my [C]Savior has ransomed [G/B]me
-And like a [C]flood His mercy [G/B]reigns
-Unending [Am7]love, [D7]amazing [G]grace
-
-{Outro}
-[C/G]  |  [G]  |  [D/F#]  |  [G]`
-        },
-        {
-          id: 'song-2',
-          title: 'Goodness of God',
-          artist: 'Bethel Music / Jenn Johnson',
-          key: 'Ab',
-          bpm: 63,
-          timeSignature: '4/4',
-          notes: 'Warm Rhodes keys intro. Build dynamics steadily into Bridge.',
-          content: `{Intro}
-[Ab]  |  [Db]  |  [Ab]  |  [Eb/G]
-
-{Verse 1}
-I love You, [Ab]Lord, oh Your [Db]mercy never [Ab]fails me
-All my [Eb/G]days, I've been [Fm7]held in Your [Db]hands
-From the moment that I [Fm7]wake up until I [Db]lay my head
-Oh I will [Ab/Eb]sing of the [Eb]goodness of [Ab]God
-
-{Chorus}
-And all my [Db]life You have been [Ab]faithful
-And all my [Db]life You have been [Ab]so, so [Eb]good
-With every [Db]breath that I am [Ab]able [Eb/G] [Fm7]
-Oh I will [Db]sing of the [Eb]goodness of [Ab]God
-
-{Bridge}
-[Ab/C]Your goodness is [Db]running after, it's [Eb]running after [Ab]me
-[Ab/C]Your goodness is [Db]running after, it's [Eb]running after [Ab]me
-With my [Ab/C]life laid down, I'm sur[Db]rendered now, I [Eb]give You every[Fm7]thing
-[Ab/C]Your goodness is [Db]running after, it's [Eb]running after [Ab]me
-
-{Tag}
-Oh I will [Db]sing of the [Eb]goodness of [Ab]God`
-        },
-        {
-          id: 'song-3',
-          title: 'Way Maker',
-          artist: 'Sinach / Leeland',
-          key: 'E',
-          bpm: 68,
-          timeSignature: '4/4',
-          notes: '4-chord loop: A - E - B - C#m throughout. Watch MD cue for Bridge build.',
-          content: `{Intro}
-[A]  |  [E]  |  [B]  |  [C#m]
-
-{Verse 1}
-[A]You are here, [E]moving in our midst
-[B]I worship You, [C#m]I worship You
-[A]You are here, [E]working in this place
-[B]I worship You, [C#m]I worship You
-
-{Pre-Chorus}
-You are [A]Way maker, miracle worker, [E]promise keeper
-Light in the darkness, [B]my God, that is who You [C#m]are
-
-{Chorus}
-[A]Way maker, miracle worker, [E]promise keeper
-Light in the darkness, [B]my God, that is who You [C#m]are
-
-{Instrumental}
-[A]  |  [E]  |  [B]  |  [C#m]
-
-{Bridge}
-[A]Even when I don't see it, You're working
-[E]Even when I don't feel it, You're working
-[B]You never stop, You never stop working
-[C#m]You never stop, You never stop working`
-        },
-        {
-          id: 'song-4',
-          title: 'Gratitude',
-          artist: 'Brandon Lake',
-          key: 'B',
-          bpm: 78,
-          timeSignature: '6/8',
-          notes: 'Acoustic pulse on Verse 1. Big tom groove on Chorus 2.',
-          content: `{Intro}
-[B]  |  [G#m7]  |  [F#]  |  [E2]
-
-{Verse 1}
-All my [B]words fall short
-I got [G#m7]nothing new
-How could [F#]I express
-All my [E2]gratitude
-
-{Pre-Chorus}
-I could [B]sing these songs
-As I [G#m7]often do
-But every [F#]song must end
-And You [E2]never do
-
-{Chorus}
-So I throw up my [B]hands
-And praise You again and [F#]again
-'Cause all that I [G#m7]have is a
-[F#]Halle[E2]lujah, hallelujah
-
-{Bridge}
-[B]Come on my soul, oh don't you get shy on Me
-[F#]Lift up your song, 'cause you've got a lion inside of those lungs
-[G#m7]Get up and praise the [E2]Lord`
-        }
-      ];
-
-      const DEFAULT_PLAYLISTS = [
-        {
-          id: 'pl-1',
-          name: 'Sunday Morning Setlist',
-          songIds: ['song-4', 'song-2', 'song-3']
-        },
-        {
-          id: 'pl-2',
-          name: 'Acoustic Night',
-          songIds: ['song-1', 'song-4']
-        }
-      ];
-
-      const DEFAULT_MIDI_BINDINGS = [
-        { id: 'A', label: 'Footswitch A', type: 'pc', channel: 0, number: 0, keyCode: 'PageDown', action: 'scrollDown' },
-        { id: 'B', label: 'Footswitch B', type: 'pc', channel: 0, number: 1, keyCode: 'PageUp', action: 'scrollUp' },
-        { id: 'C', label: 'Footswitch C', type: 'pc', channel: 0, number: 2, keyCode: 'ArrowLeft', action: 'prevSong' },
-        { id: 'D', label: 'Footswitch D', type: 'pc', channel: 0, number: 3, keyCode: 'ArrowRight', action: 'nextSong' },
-        { id: 'E', label: 'Bank / Ext E', type: 'cc', channel: 0, number: 24, keyCode: 'Space', action: 'toggleScroll' },
-        { id: 'F', label: 'Bank / Ext F', type: 'cc', channel: 0, number: 25, keyCode: 'KeyF', action: 'toggleStage' }
-      ];
-
-      const AVAILABLE_ACTIONS = [
-        { value: 'scrollDown', label: 'Scroll Down' },
-        { value: 'scrollUp', label: 'Scroll Up' },
-        { value: 'nextSong', label: 'Next Song' },
-        { value: 'prevSong', label: 'Previous Song' },
-        { value: 'toggleScroll', label: 'Toggle Auto-Scroll' },
-        { value: 'transposeUp', label: 'Transpose +1' },
-        { value: 'transposeDown', label: 'Transpose -1' },
-        { value: 'toggleStage', label: 'Toggle Stage Mode' }
-      ];
-
-      // =========================================================================
-      // 2. CHARTBUILDER SECTION COLOR SYSTEM
-      // =========================================================================
-      function getSectionColorMeta(sectionTitle) {
-        const lower = (sectionTitle || '').toLowerCase();
-        if (lower.includes('pre-chorus') || lower.includes('pre chorus') || lower.includes('prechorus')) {
-          return { hex: '#F59E0B', name: 'Pre-Chorus' }; // Warm Amber
-        }
-        if (lower.includes('chorus') || lower.includes('refrain')) {
-          return { hex: '#00AEEF', name: 'Chorus' }; // MultiTracks Signature Cyan-Blue
-        }
-        if (lower.includes('verse')) {
-          return { hex: '#10B981', name: 'Verse' }; // Emerald Teal
-        }
-        if (lower.includes('bridge')) {
-          return { hex: '#8B5CF6', name: 'Bridge' }; // Royal Purple
-        }
-        if (
-          lower.includes('instrumental') ||
-          lower.includes('interlude') ||
-          lower.includes('solo') ||
-          lower.includes('tag') ||
-          lower.includes('turnaround') ||
-          lower.includes('vamp')
-        ) {
-          return { hex: '#F43F5E', name: 'Instrumental/Tag' }; // Coral Rose
-        }
-        return { hex: '#64748B', name: 'Intro/Outro' }; // Slate Blue
-      }
-
-      // =========================================================================
-      // 3. APPLICATION STATE & SCREEN WAKE LOCK
-      // =========================================================================
-      let state = {
-        songs: [],
-        playlists: [],
-        activeSongId: 'song-1',
-        activePlaylistId: null,
-        transpose: 0,
-        preferFlats: false,
-        capo: 0,
-        fontSize: 20,
-        columns: 1,
-        chartTheme: 'light', // 'light' (ChartBuilder Classic White Sheet) | 'dark' (Stage Dark Sheet)
-        stageMode: false,
-        autoScroll: false,
-        scrollSpeed: 3,
-        midiBindings: [],
-        learningSwitchId: null,
-        editingSongId: null
-      };
-
-      let autoScrollRafId = null;
-      let lastScrollTimestamp = 0;
-      let wakeLockSentinel = null;
-
-      async function requestScreenWakeLock() {
-        try {
-          if ('wakeLock' in navigator && document.visibilityState === 'visible') {
-            wakeLockSentinel = await navigator.wakeLock.request('screen');
-          }
-        } catch (err) {
-          // Graceful fallback if battery saver or permissions block wakeLock
-        }
-      }
-
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') {
-          requestScreenWakeLock();
-        }
-      });
-
-      // =========================================================================
-      // 4. LOCALSTORAGE PERSISTENCE
-      // =========================================================================
-      function loadState() {
-        try {
-          const saved = localStorage.getItem('stagechord_chartbuilder_v2');
-          if (saved) {
-            const parsed = JSON.parse(saved);
-            state.songs = Array.isArray(parsed.songs) && parsed.songs.length ? parsed.songs : structuredClone(DEFAULT_SONGS);
-            state.playlists = Array.isArray(parsed.playlists) ? parsed.playlists : structuredClone(DEFAULT_PLAYLISTS);
-            state.activeSongId = parsed.activeSongId || state.songs[0].id;
-            state.activePlaylistId = parsed.activePlaylistId || null;
-            state.fontSize = parsed.fontSize || 20;
-            state.columns = parsed.columns || 1;
-            state.chartTheme = parsed.chartTheme || 'light';
-            state.scrollSpeed = parsed.scrollSpeed || 3;
-            state.midiBindings = Array.isArray(parsed.midiBindings) && parsed.midiBindings.length
-              ? parsed.midiBindings
-              : structuredClone(DEFAULT_MIDI_BINDINGS);
-          } else {
-            state.songs = structuredClone(DEFAULT_SONGS);
-            state.playlists = structuredClone(DEFAULT_PLAYLISTS);
-            state.midiBindings = structuredClone(DEFAULT_MIDI_BINDINGS);
-          }
-        } catch (err) {
-          console.error('Error loading saved state:', err);
-          state.songs = structuredClone(DEFAULT_SONGS);
-          state.playlists = structuredClone(DEFAULT_PLAYLISTS);
-          state.midiBindings = structuredClone(DEFAULT_MIDI_BINDINGS);
-        }
-      }
-
-      function saveState() {
-        try {
-          const payload = {
-            songs: state.songs,
-            playlists: state.playlists,
-            activeSongId: state.activeSongId,
-            activePlaylistId: state.activePlaylistId,
-            fontSize: state.fontSize,
-            columns: state.columns,
-            chartTheme: state.chartTheme,
-            scrollSpeed: state.scrollSpeed,
-            midiBindings: state.midiBindings
-          };
-          localStorage.setItem('stagechord_chartbuilder_v2', JSON.stringify(payload));
-        } catch (err) {
-          console.error('Error saving state:', err);
-        }
-      }
-
-      // =========================================================================
-      // 5. MUSIC THEORY & CHORD TRANSPOSITION ENGINE
-      // =========================================================================
-      const SHARP_NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-      const FLAT_NOTES  = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
-      const NOTE_TO_INDEX = {
-        'C': 0, 'B#': 0,
-        'C#': 1, 'Db': 1,
-        'D': 2,
-        'D#': 3, 'Eb': 3,
-        'E': 4, 'Fb': 4,
-        'F': 5, 'E#': 5,
-        'F#': 6, 'Gb': 6,
-        'G': 7,
-        'G#': 8, 'Ab': 8,
-        'A': 9,
-        'A#': 10, 'Bb': 10,
-        'B': 11, 'Cb': 11
-      };
-
-      function transposeNoteRoot(root, semitones, useFlats) {
-        if (!(root in NOTE_TO_INDEX)) return root;
-        const idx = (NOTE_TO_INDEX[root] + semitones + 120) % 12;
-        return useFlats ? FLAT_NOTES[idx] : SHARP_NOTES[idx];
-      }
-
-      function transposeChordSymbol(chord, semitones, useFlats) {
-        if (!chord) return chord;
-        return chord.replace(/([A-G][#b]?)/g, (match) => {
-          return transposeNoteRoot(match, semitones, useFlats);
-        });
-      }
-
-      // =========================================================================
-      // 6. CHORDPRO PARSER, SONG MAP EXTRACTOR & CHARTBUILDER RENDERER
-      // =========================================================================
-      function parseAndRenderChordPro(rawText, semitones = 0, useFlats = false, isDarkSheet = false) {
-        const lines = (rawText || '').split(/\r?\n/);
-        const htmlParts = [];
-        const sections = [];
-        let inSection = false;
-
-        const chordColorStyle = isDarkSheet ? 'color: #38BDF8;' : 'color: #0088CC;';
-        const lyricColorClass = isDarkSheet ? 'text-[#F1F5F9]' : 'text-[#0F172A]';
-
-        for (let i = 0; i < lines.length; i++) {
-          const line = lines[i];
-          const trimmed = line.trim();
-
-          if (!trimmed) {
-            htmlParts.push('<div class="h-3"></div>');
-            continue;
-          }
-
-          const curlyMatch = trimmed.match(/^\{(.+)\}$/);
-          const standaloneSectionMatch = trimmed.match(/^\[(Intro|Verse.*|Chorus.*|Bridge.*|Pre-Chorus.*|Pre Chorus.*|Outro.*|Instrumental.*|Tag.*|Interlude.*|Solo.*|Ending.*)\]$/i);
-
-          if (curlyMatch || standaloneSectionMatch) {
-            if (inSection) htmlParts.push('</div>');
-            const title = (curlyMatch ? curlyMatch[1] : standaloneSectionMatch[1]).replace(/^comment:\s*/i, '').trim();
-            const colorMeta = getSectionColorMeta(title);
-            const secId = `chart-sec-${sections.length}`;
-            sections.push({ id: secId, title, hex: colorMeta.hex });
-
-            htmlParts.push(`<div id="${secId}" class="chart-section-block" style="border-left-color: ${colorMeta.hex};">`);
-            inSection = true;
-            htmlParts.push(`<div class="section-pill-badge" style="background-color: ${colorMeta.hex};">${escapeHtml(title)}</div>`);
-            continue;
-          }
-
-          const regex = /\[([^\]]+)\]/g;
-          let lastIndex = 0;
-          let match;
-          const segments = [];
-
-          while ((match = regex.exec(line)) !== null) {
-            if (match.index > lastIndex) {
-              const leadingText = line.slice(lastIndex, match.index);
-              if (segments.length === 0) {
-                segments.push({ chord: '', lyric: leadingText });
-              } else {
-                segments[segments.length - 1].lyric += leadingText;
-              }
-            }
-            const rawChord = match[1].trim();
-            const transposed = transposeChordSymbol(rawChord, semitones, useFlats);
-            segments.push({ chord: transposed, lyric: '' });
-            lastIndex = regex.lastIndex;
-          }
-
-          if (lastIndex < line.length) {
-            const tailText = line.slice(lastIndex);
-            if (segments.length === 0) {
-              segments.push({ chord: '', lyric: tailText });
-            } else {
-              segments[segments.length - 1].lyric += tailText;
-            }
-          }
-
-          if (segments.length === 0) {
-            segments.push({ chord: '', lyric: line });
-          }
-
-          let lineHtml = '<div class="chord-line">';
-          for (const seg of segments) {
-            const safeChord = escapeHtml(seg.chord);
-            const safeLyric = seg.lyric === '' ? '&nbsp;' : escapeHtml(seg.lyric);
-            lineHtml += `
-              <span class="chord-segment">
-                <span class="chord-symbol" style="${chordColorStyle}">${safeChord}</span>
-                <span class="lyric-text ${lyricColorClass}">${safeLyric}</span>
-              </span>`;
-          }
-          lineHtml += '</div>';
-          htmlParts.push(lineHtml);
-        }
-
-        if (inSection) htmlParts.push('</div>');
-        return { html: htmlParts.join(''), sections };
-      }
-
-      function convertPlainToChordPro(text) {
-        const lines = text.split(/\r?\n/);
-        const output = [];
-        const chordTokenRegex = /^[A-G][#b]?(m|maj|min|dim|aug|sus|add)?[0-9]*(\/[A-G][#b]?)?$/;
-
-        function isChordLine(str) {
-          const tokens = str.trim().split(/\s+/).filter(Boolean);
-          if (tokens.length === 0) return false;
-          let chordCount = 0;
-          for (const t of tokens) {
-            const clean = t.replace(/[()|]/g, '');
-            if (chordTokenRegex.test(clean)) chordCount++;
-          }
-          return chordCount / tokens.length >= 0.65;
-        }
-
-        for (let i = 0; i < lines.length; i++) {
-          const current = lines[i];
-          const next = lines[i + 1];
-
-          if (isChordLine(current) && next !== undefined && next.trim().length > 0 && !isChordLine(next)) {
-            const chords = [];
-            const wordRegex = /\S+/g;
-            let m;
-            while ((m = wordRegex.exec(current)) !== null) {
-              chords.push({ index: m.index, chord: m[0] });
-            }
-
-            let merged = next;
-            for (let c = chords.length - 1; c >= 0; c--) {
-              const { index, chord } = chords[c];
-              if (index >= merged.length) {
-                merged = merged.padEnd(index, ' ') + `[${chord}]`;
-              } else {
-                merged = merged.slice(0, index) + `[${chord}]` + merged.slice(index);
-              }
-            }
-            output.push(merged);
-            i++;
-          } else if (isChordLine(current)) {
-            const bracketed = current.replace(/\S+/g, (tok) => `[${tok}]`);
-            output.push(bracketed);
-          } else {
-            output.push(current);
-          }
-        }
-        return output.join('\n');
-      }
-
-      function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
-      }
-
-      // =========================================================================
-      // 7. UI RENDERING & CHARTBUILDER DUAL SHEET STYLING
-      // =========================================================================
-      function getActiveSong() {
-        return state.songs.find((s) => s.id === state.activeSongId) || state.songs[0];
-      }
-
-      function getActiveSetlistSongs() {
-        if (!state.activePlaylistId) return state.songs;
-        const pl = state.playlists.find((p) => p.id === state.activePlaylistId);
-        if (!pl) return state.songs;
-        const mapped = pl.songIds
-          .map((id) => state.songs.find((s) => s.id === id))
-          .filter(Boolean);
-        return mapped.length ? mapped : state.songs;
-      }
-
-      function closeMobileSidebar() {
-        const sb = document.getElementById('left-sidebar');
-        const backdrop = document.getElementById('sidebar-backdrop');
-        if (window.innerWidth < 768) {
-          sb.classList.add('-translate-x-full');
-          backdrop.classList.add('hidden');
-        }
-      }
-
-      function renderAll() {
-        applyChartSheetTheme();
-        renderSidebarSongs();
-        renderSidebarPlaylists();
-        renderActiveChart();
-        renderSetlistIndicator();
-        renderVirtualPedalLabels();
-        if (window.lucide) window.lucide.createIcons();
-      }
-
-      function applyChartSheetTheme() {
-        const isDarkSheet = state.chartTheme === 'dark';
-        const sheet = document.getElementById('chart-paper-sheet');
-        const headerCard = document.getElementById('chart-header-card');
-        const artistEl = document.getElementById('chart-song-artist');
-        const bpmBadge = document.getElementById('chart-meta-bpm-badge');
-        const timeBadge = document.getElementById('chart-meta-time-badge');
-        const notesBox = document.getElementById('chart-song-notes-box');
-        const notesText = document.getElementById('chart-song-notes');
-        const themeIcon = document.getElementById('theme-icon');
-        const themeLabel = document.getElementById('theme-label');
-        const stageQuickLabel = document.getElementById('stage-theme-quick-label');
-
-        if (isDarkSheet) {
-          sheet.className = 'max-w-5xl mx-auto rounded-2xl bg-[#12151A] text-[#F1F5F9] border border-[#2F3540] shadow-2xl px-4 sm:px-8 lg:px-12 py-5 sm:py-8 mb-20 transition-colors duration-300';
-          headerCard.className = 'mb-5 pb-4 border-b border-[#2F3540] flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4';
-          artistEl.className = 'text-xs sm:text-base text-[#94A3B8] font-semibold mt-0.5';
-          bpmBadge.className = 'px-2.5 py-1 rounded-md bg-[#1E2229] border border-[#2F3540] text-[#F8FAFC] font-mono font-bold text-xs flex items-center gap-1.5';
-          timeBadge.className = 'px-2.5 py-1 rounded-md bg-[#1E2229] border border-[#2F3540] text-[#F8FAFC] font-mono font-bold text-xs';
-          notesBox.className = 'bg-[#1E2229] border border-[#2F3540] rounded-xl px-3.5 py-2 max-w-md';
-          notesText.className = 'text-xs text-[#94A3B8] leading-relaxed font-medium';
-          themeIcon.setAttribute('data-lucide', 'sun');
-          themeLabel.textContent = 'White Sheet';
-          stageQuickLabel.textContent = 'White Sheet';
-        } else {
-          sheet.className = 'max-w-5xl mx-auto rounded-2xl bg-white text-[#0F172A] border border-slate-300/90 shadow-2xl px-4 sm:px-8 lg:px-12 py-5 sm:py-8 mb-20 transition-colors duration-300';
-          headerCard.className = 'mb-5 pb-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4';
-          artistEl.className = 'text-xs sm:text-base text-slate-500 font-semibold mt-0.5';
-          bpmBadge.className = 'px-2.5 py-1 rounded-md bg-slate-100 border border-slate-300 text-slate-800 font-mono font-bold text-xs flex items-center gap-1.5';
-          timeBadge.className = 'px-2.5 py-1 rounded-md bg-slate-100 border border-slate-300 text-slate-800 font-mono font-bold text-xs';
-          notesBox.className = 'bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 max-w-md';
-          notesText.className = 'text-xs text-slate-600 leading-relaxed font-medium';
-          themeIcon.setAttribute('data-lucide', 'moon');
-          themeLabel.textContent = 'Stage Dark';
-          stageQuickLabel.textContent = 'Stage Dark';
-        }
-      }
-
-      function renderSidebarSongs() {
-        const container = document.getElementById('song-list-container');
-        const search = (document.getElementById('song-search-input').value || '').toLowerCase();
-        document.getElementById('song-count-badge').textContent = state.songs.length;
-
-        const filtered = state.songs.filter((s) =>
-          s.title.toLowerCase().includes(search) ||
-          (s.artist || '').toLowerCase().includes(search) ||
-          (s.key || '').toLowerCase().includes(search)
-        );
-
-        container.innerHTML = filtered.map((song) => {
-          const isActive = song.id === state.activeSongId;
-          const cardStyle = isActive
-            ? 'bg-[#00AEEF]/15 border-[#00AEEF] shadow-sm'
-            : 'bg-[#16191E] hover:bg-[#262B33] border-[#2F3540]';
-          const titleColor = isActive ? 'text-[#00AEEF]' : 'text-[#F8FAFC]';
-
-          return `
-            <div data-song-id="${song.id}" class="song-item-card cursor-pointer p-3 rounded-xl border ${cardStyle} transition flex items-center justify-between gap-2 group">
-              <div class="min-w-0 flex-1">
-                <div class="font-bold text-xs sm:text-sm truncate ${titleColor}">${escapeHtml(song.title)}</div>
-                <div class="text-[11px] text-[#94A3B8] truncate mt-0.5">${escapeHtml(song.artist || 'Unknown Artist')}</div>
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <span class="px-2 py-0.5 rounded-md bg-[#00AEEF]/15 text-[#00AEEF] border border-[#00AEEF]/30 font-mono font-bold text-[11px]">${escapeHtml(song.key)}</span>
-                <button data-add-pl-song="${song.id}" title="Add to Active Setlist" class="p-1.5 rounded-lg bg-[#262B33] hover:bg-[#00AEEF] hover:text-white text-[#94A3B8] border border-[#2F3540] transition">
-                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                </button>
-              </div>
-            </div>
-          `;
-        }).join('');
-
-        container.querySelectorAll('.song-item-card').forEach((el) => {
-          el.addEventListener('click', (e) => {
-            if (e.target.closest('[data-add-pl-song]')) return;
-            selectSong(el.dataset.songId);
-            closeMobileSidebar();
-          });
-        });
-
-        container.querySelectorAll('[data-add-pl-song]').forEach((btn) => {
-          btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const songId = btn.dataset.addPlSong;
-            if (!state.playlists.length) {
-              showToast('Create a setlist in the Setlists tab first!', 'amber');
-              return;
-            }
-            const targetPl = state.playlists.find((p) => p.id === state.activePlaylistId) || state.playlists[0];
-            if (!targetPl.songIds.includes(songId)) {
-              targetPl.songIds.push(songId);
-              saveState();
-              renderSidebarPlaylists();
-              renderSetlistIndicator();
-              if (window.lucide) window.lucide.createIcons();
-              showToast(`Added to "${targetPl.name}"`, 'cyan');
-            } else {
-              showToast(`Already in "${targetPl.name}"`, 'cyan');
-            }
-          });
-        });
-      }
-
-      function renderSidebarPlaylists() {
-        const container = document.getElementById('playlist-list-container');
-        document.getElementById('playlist-count-badge').textContent = state.playlists.length;
-        document.getElementById('all-songs-active-check').classList.toggle('hidden', state.activePlaylistId !== null);
-
-        container.innerHTML = state.playlists.map((pl) => {
-          const isSelected = pl.id === state.activePlaylistId;
-          const boxClass = isSelected
-            ? 'border-[#00AEEF] bg-[#00AEEF]/10'
-            : 'border-[#2F3540] bg-[#16191E]';
-
-          const songsHtml = pl.songIds.map((sid, idx) => {
-            const s = state.songs.find((item) => item.id === sid);
-            if (!s) return '';
-            const isCurrent = s.id === state.activeSongId;
-            return `
-              <div class="flex items-center justify-between gap-1.5 py-1.5 px-2 rounded-lg ${isCurrent ? 'bg-[#00AEEF]/20 text-[#00AEEF] font-bold' : 'hover:bg-[#262B33] text-[#F8FAFC]'} text-xs">
-                <button data-play-pl="${pl.id}" data-play-song="${s.id}" class="flex-1 text-left truncate">
-                  <span class="font-mono text-[10px] text-[#94A3B8] mr-1">${idx + 1}.</span>${escapeHtml(s.title)}
-                </button>
-                <div class="flex items-center gap-0.5 shrink-0">
-                  <button data-move-up="${pl.id}:${idx}" title="Move Up" class="p-1 hover:text-[#00AEEF] text-[#94A3B8]"><i data-lucide="chevron-up" class="w-3 h-3"></i></button>
-                  <button data-move-down="${pl.id}:${idx}" title="Move Down" class="p-1 hover:text-[#00AEEF] text-[#94A3B8]"><i data-lucide="chevron-down" class="w-3 h-3"></i></button>
-                  <button data-remove-from-pl="${pl.id}:${idx}" title="Remove" class="p-1 hover:text-rose-400 text-[#94A3B8]"><i data-lucide="x" class="w-3 h-3"></i></button>
-                </div>
-              </div>
-            `;
-          }).join('') || '<div class="text-[11px] text-[#94A3B8] italic py-2 px-2">No songs yet. Click + on any song in Songs tab.</div>';
-
-          return `
-            <div class="rounded-xl border ${boxClass} p-3 space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <button data-activate-pl="${pl.id}" class="flex-1 text-left font-extrabold text-xs sm:text-sm flex items-center gap-1.5 ${isSelected ? 'text-[#00AEEF]' : 'text-[#F8FAFC]'}">
-                  <i data-lucide="${isSelected ? 'play-circle' : 'folder'}" class="w-4 h-4 ${isSelected ? 'text-[#00AEEF]' : 'text-[#94A3B8]'}"></i>
-                  <span class="truncate">${escapeHtml(pl.name)}</span>
-                </button>
-                <button data-delete-pl="${pl.id}" title="Delete Setlist" class="p-1 text-[#94A3B8] hover:text-rose-400">
-                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                </button>
-              </div>
-              <div class="space-y-1 border-t border-[#2F3540] pt-2">
-                ${songsHtml}
-              </div>
-            </div>
-          `;
-        }).join('');
-
-        container.querySelectorAll('[data-activate-pl]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.activePlaylistId = btn.dataset.activatePl;
-            const pl = state.playlists.find((p) => p.id === state.activePlaylistId);
-            if (pl && pl.songIds.length > 0) {
-              selectSong(pl.songIds[0]);
-            }
-            saveState();
-            renderAll();
-            closeMobileSidebar();
-            showToast(`Activated setlist: ${pl.name}`, 'cyan');
-          });
-        });
-
-        container.querySelectorAll('[data-play-song]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.activePlaylistId = btn.dataset.playPl;
-            selectSong(btn.dataset.playSong);
-            saveState();
-            renderAll();
-            closeMobileSidebar();
-          });
-        });
-
-        container.querySelectorAll('[data-move-up]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const [plId, idxStr] = btn.dataset.moveUp.split(':');
-            const idx = Number(idxStr);
-            const pl = state.playlists.find((p) => p.id === plId);
-            if (pl && idx > 0) {
-              [pl.songIds[idx - 1], pl.songIds[idx]] = [pl.songIds[idx], pl.songIds[idx - 1]];
-              saveState();
-              renderSidebarPlaylists();
-              renderSetlistIndicator();
-              if (window.lucide) window.lucide.createIcons();
-            }
-          });
-        });
-
-        container.querySelectorAll('[data-move-down]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const [plId, idxStr] = btn.dataset.moveDown.split(':');
-            const idx = Number(idxStr);
-            const pl = state.playlists.find((p) => p.id === plId);
-            if (pl && idx < pl.songIds.length - 1) {
-              [pl.songIds[idx + 1], pl.songIds[idx]] = [pl.songIds[idx], pl.songIds[idx + 1]];
-              saveState();
-              renderSidebarPlaylists();
-              renderSetlistIndicator();
-              if (window.lucide) window.lucide.createIcons();
-            }
-          });
-        });
-
-        container.querySelectorAll('[data-remove-from-pl]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const [plId, idxStr] = btn.dataset.removeFromPl.split(':');
-            const idx = Number(idxStr);
-            const pl = state.playlists.find((p) => p.id === plId);
-            if (pl) {
-              pl.songIds.splice(idx, 1);
-              saveState();
-              renderSidebarPlaylists();
-              renderSetlistIndicator();
-              if (window.lucide) window.lucide.createIcons();
-            }
-          });
-        });
-
-        container.querySelectorAll('[data-delete-pl]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const plId = btn.dataset.deletePl;
-            openConfirm('Delete Setlist', 'Remove this setlist? Your charts will remain safe in the library.', () => {
-              state.playlists = state.playlists.filter((p) => p.id !== plId);
-              if (state.activePlaylistId === plId) state.activePlaylistId = null;
-              saveState();
-              renderAll();
-              showToast('Setlist deleted', 'amber');
-            });
-          });
-        });
-      }
-
-      function renderActiveChart() {
-        const song = getActiveSong();
-        if (!song) return;
-
-        const isDarkSheet = state.chartTheme === 'dark';
-        const soundingKey = transposeChordSymbol(song.key, state.transpose, state.preferFlats);
-        const shapeKey = state.capo > 0
-          ? transposeChordSymbol(soundingKey, -state.capo, state.preferFlats)
-          : soundingKey;
-
-        document.getElementById('display-current-key').textContent = soundingKey;
-        const offsetSign = state.transpose > 0 ? `+${state.transpose}` : `${state.transpose}`;
-        document.getElementById('display-transpose-offset').textContent = `(${offsetSign})`;
-        document.getElementById('capo-select').value = String(state.capo);
-
-        document.getElementById('chart-meta-key-badge').textContent = `KEY: ${soundingKey}`;
-        const capoBadge = document.getElementById('chart-meta-capo-badge');
-        if (state.capo > 0) {
-          capoBadge.classList.remove('hidden');
-          capoBadge.textContent = `CAPO ${state.capo} (PLAY ${shapeKey})`;
-        } else {
-          capoBadge.classList.add('hidden');
-        }
-
-        const bpm = Number(song.bpm) || 75;
-        const beatDurationSec = (60 / bpm).toFixed(2);
-        document.getElementById('chart-meta-bpm').textContent = `${bpm} BPM`;
-        document.getElementById('header-bpm-dot').style.animationDuration = `${beatDurationSec}s`;
-        document.getElementById('stage-bpm-text').textContent = `${bpm} BPM`;
-        document.getElementById('stage-bpm-dot').style.animationDuration = `${beatDurationSec}s`;
-
-        document.getElementById('chart-meta-time-badge').textContent = song.timeSignature || '4/4';
-        document.getElementById('chart-song-title').textContent = song.title;
-        document.getElementById('chart-song-artist').textContent = song.artist || '';
-
-        document.getElementById('stage-hud-title').textContent = song.title;
-        document.getElementById('stage-hud-key').textContent = state.capo > 0
-          ? `KEY: ${soundingKey} (CAPO ${state.capo} -> ${shapeKey})`
-          : `KEY: ${soundingKey}`;
-
-        const notesBox = document.getElementById('chart-song-notes-box');
-        if (song.notes && song.notes.trim()) {
-          notesBox.classList.remove('hidden');
-          document.getElementById('chart-song-notes').textContent = song.notes;
-        } else {
-          notesBox.classList.add('hidden');
-        }
-
-        const effectiveSemitones = state.transpose - state.capo;
-        const parsed = parseAndRenderChordPro(song.content, effectiveSemitones, state.preferFlats, isDarkSheet);
-        const chartContainer = document.getElementById('chord-chart-render');
-        chartContainer.style.fontSize = `${state.fontSize}px`;
-        chartContainer.classList.toggle('chart-two-col', state.columns === 2);
-        chartContainer.innerHTML = parsed.html;
-
-        renderSongMapBar(parsed.sections);
-
-        document.getElementById('font-size-label').textContent = `${state.fontSize}px`;
-        document.getElementById('col-label').textContent = state.columns === 2 ? '2 Col' : '1 Col';
-      }
-
-      function renderSongMapBar(sections) {
-        const container = document.getElementById('song-map-pills');
-        if (!sections || sections.length === 0) {
-          container.innerHTML = '<span class="text-[11px] text-[#94A3B8] italic">Add {Verse 1} or [Chorus] tags to build a Song Map</span>';
-          return;
-        }
-
-        container.innerHTML = sections.map((sec) => `
-          <button data-jump-sec="${sec.id}" style="background-color: ${sec.hex};" class="px-3 py-1.5 rounded-lg text-white font-extrabold text-[11px] uppercase tracking-wider shadow-sm hover:opacity-90 active:scale-95 transition whitespace-nowrap">
-            ${escapeHtml(sec.title)}
-          </button>
-        `).join('');
-
-        container.querySelectorAll('[data-jump-sec]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const target = document.getElementById(btn.dataset.jumpSec);
-            const scroller = document.getElementById('chart-scroll-container');
-            if (target && scroller) {
-              const topPos = target.offsetTop - 90;
-              scroller.scrollTo({ top: Math.max(0, topPos), behavior: 'smooth' });
-              target.classList.remove('section-highlight-flash');
-              void target.offsetWidth;
-              target.classList.add('section-highlight-flash');
-              setTimeout(() => target.classList.remove('section-highlight-flash'), 900);
-            }
-          });
-        });
-      }
-
-      function renderSetlistIndicator() {
-        const list = getActiveSetlistSongs();
-        const idx = list.findIndex((s) => s.id === state.activeSongId);
-        const pl = state.playlists.find((p) => p.id === state.activePlaylistId);
-        const currentNum = Math.max(1, idx + 1);
-
-        document.getElementById('setlist-indicator-name').textContent = pl ? pl.name : 'All Songs Library';
-        document.getElementById('setlist-indicator-pos').textContent = `Song ${currentNum} of ${list.length}`;
-        document.getElementById('setlist-indicator-compact').textContent = `${currentNum}/${list.length}`;
-
-        const nextSong = idx >= 0 && idx < list.length - 1 ? list[idx + 1] : list[0];
-        if (nextSong && list.length > 1) {
-          document.getElementById('next-up-title').textContent = nextSong.title;
-        } else {
-          document.getElementById('next-up-title').textContent = 'End of Set';
-        }
-      }
-
-      function selectSong(songId) {
-        state.activeSongId = songId;
-        state.transpose = 0;
-        state.capo = 0;
-        document.getElementById('chart-scroll-container').scrollTo({ top: 0, behavior: 'smooth' });
-        saveState();
-        renderAll();
-      }
-
-      function stepSong(direction) {
-        const list = getActiveSetlistSongs();
-        if (!list.length) return;
-        const idx = list.findIndex((s) => s.id === state.activeSongId);
-        const nextIdx = (idx + direction + list.length) % list.length;
-        selectSong(list[nextIdx].id);
-        showToast(`Loaded: ${list[nextIdx].title}`, 'cyan');
-      }
-
-      // =========================================================================
-      // 8. AUTO-SCROLL ENGINE
-      // =========================================================================
-      function toggleAutoScroll(forceState) {
-        state.autoScroll = typeof forceState === 'boolean' ? forceState : !state.autoScroll;
-        const btn = document.getElementById('autoscroll-toggle-btn');
-        const icon = document.getElementById('autoscroll-icon');
-        const stageBtn = document.getElementById('stage-scroll-btn');
-
-        if (state.autoScroll) {
-          btn.classList.add('ring-2', 'ring-[#00AEEF]');
-          icon.setAttribute('data-lucide', 'pause');
-          stageBtn.innerHTML = '<i data-lucide="pause" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Pause Scroll</span><span class="sm:hidden">Pause</span>';
-          lastScrollTimestamp = performance.now();
-          autoScrollRafId = requestAnimationFrame(autoScrollStep);
-        } else {
-          btn.classList.remove('ring-2', 'ring-[#00AEEF]');
-          icon.setAttribute('data-lucide', 'play');
-          stageBtn.innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Auto-Scroll</span><span class="sm:hidden">Scroll</span>';
-          if (autoScrollRafId) cancelAnimationFrame(autoScrollRafId);
-        }
-        if (window.lucide) window.lucide.createIcons();
-      }
-
-      function autoScrollStep(now) {
-        if (!state.autoScroll) return;
-        const dt = (now - lastScrollTimestamp) / 1000;
-        lastScrollTimestamp = now;
-        const container = document.getElementById('chart-scroll-container');
-        const pxPerSec = state.scrollSpeed * 14;
-        container.scrollTop += pxPerSec * dt;
-
-        if (container.scrollTop + container.clientHeight >= container.scrollHeight - 2) {
-          toggleAutoScroll(false);
-          return;
-        }
-        autoScrollRafId = requestAnimationFrame(autoScrollStep);
-      }
-
-      // =========================================================================
-      // 9. M-VAVE CHOCOLATE & WEB MIDI / KEYBOARD HID INTEGRATION
-      // =========================================================================
-      function initWebMIDI() {
+      const BLE_MIDI_SERVICE_UUID = '03b80e5a-ede8-4b33-a751-6ce34ec4c700';
+      const BLE_MIDI_CHAR_UUID = '7772e5db-3868-4112-a1a9-f2669d106bf3';
+      let bleMidiDevice = null;
+      let webMidiAccessRef = null;
+
+      function refreshConnectedDevicesUI() {
         const dot = document.getElementById('midi-status-dot');
         const label = document.getElementById('midi-status-label');
         const listEl = document.getElementById('midi-devices-list');
 
+        const usbInputs = webMidiAccessRef ? Array.from(webMidiAccessRef.inputs.values()) : [];
+        const hasBle = Boolean(bleMidiDevice && bleMidiDevice.gatt && bleMidiDevice.gatt.connected);
+        const totalCount = usbInputs.length + (hasBle ? 1 : 0);
+
+        if (totalCount > 0) {
+          dot.className = 'w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#00AEEF] shadow-[0_0_8px_#00AEEF] shrink-0';
+          label.textContent = hasBle ? 'BLE-MIDI' : `MIDI (${totalCount})`;
+
+          const cards = [];
+          if (hasBle) {
+            cards.push(`
+              <div class="flex items-center justify-between bg-[#00AEEF]/15 border border-[#00AEEF]/40 px-2.5 py-1.5 rounded-lg">
+                <span class="font-bold text-[#00AEEF] flex items-center gap-1.5">
+                  <i data-lucide="bluetooth-connected" class="w-3.5 h-3.5"></i>
+                  ${escapeHtml(bleMidiDevice.name || 'M-VAVE BLE-MIDI')}
+                </span>
+                <span class="text-[10px] uppercase font-mono text-[#00AEEF]">BLE Connected</span>
+              </div>
+            `);
+          }
+          usbInputs.forEach((inp) => {
+            cards.push(`
+              <div class="flex items-center justify-between bg-[#00AEEF]/15 border border-[#00AEEF]/40 px-2.5 py-1.5 rounded-lg">
+                <span class="font-bold text-[#00AEEF]">${escapeHtml(inp.name || 'USB MIDI Controller')}</span>
+                <span class="text-[10px] uppercase font-mono text-[#00AEEF]">Connected</span>
+              </div>
+            `);
+          });
+          listEl.innerHTML = cards.join('');
+          if (window.lucide) window.lucide.createIcons();
+          return;
+        }
+
+        dot.className = 'w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-amber-400 shrink-0';
+        label.textContent = navigator.requestMIDIAccess ? 'HID / BLE Ready' : 'HID Mode';
+        listEl.innerHTML = `
+          <div class="text-[#F8FAFC]">No USB MIDI detected.</div>
+          <div class="text-[#94A3B8] text-[11px]">Tap <strong>Pair BLE-MIDI</strong> above for Bluetooth MIDI, or use CubeSuite <strong>Keyboard HID Mode</strong> (works automatically!).</div>
+        `;
+      }
+
+      async function connectBleMidiDevice() {
+        if (!navigator.bluetooth) {
+          showToast('Web Bluetooth not available here. Use CubeSuite Keyboard HID Mode!', 'amber');
+          return;
+        }
+        try {
+          showToast('Scanning for BLE-MIDI pedals (FootCtrl / M-VAVE)...', 'cyan');
+          const device = await navigator.bluetooth.requestDevice({
+            filters: [{ services: [BLE_MIDI_SERVICE_UUID] }]
+          });
+
+          device.addEventListener('gattserverdisconnected', () => {
+            logMidiEvent(`BLE Disconnected: ${device.name || 'Pedal'}`);
+            refreshConnectedDevicesUI();
+            showToast('BLE-MIDI pedal disconnected', 'amber');
+          });
+
+          const server = await device.gatt.connect();
+          const service = await server.getPrimaryService(BLE_MIDI_SERVICE_UUID);
+          const characteristic = await service.getCharacteristic(BLE_MIDI_CHAR_UUID);
+          await characteristic.startNotifications();
+
+          characteristic.addEventListener('characteristicvaluechanged', (event) => {
+            parseBleMidiPacket(event.target.value);
+          });
+
+          bleMidiDevice = device;
+          refreshConnectedDevicesUI();
+          logMidiEvent(`BLE Connected: ${device.name || 'M-VAVE'}`);
+          showToast(`Connected to ${device.name || 'BLE-MIDI Pedal'}!`, 'cyan');
+        } catch (err) {
+          if (err && err.name !== 'NotFoundError') {
+            console.error('BLE-MIDI Error:', err);
+            showToast(`BLE connection note: ${err.message}`, 'amber');
+          }
+        }
+      }
+
+      function parseBleMidiPacket(dataView) {
+        if (!dataView || dataView.byteLength < 3) return;
+        const bytes = new Uint8Array(dataView.buffer, dataView.byteOffset, dataView.byteLength);
+        let i = 1; // Skip BLE-MIDI header byte (bytes[0])
+        let runningStatus = 0;
+
+        while (i < bytes.length) {
+          // Skip BLE timestamp low byte if followed by a MIDI status byte (>= 0x80)
+          if ((bytes[i] & 0x80) !== 0 && i + 1 < bytes.length && (bytes[i + 1] & 0x80) !== 0) {
+            i++;
+          }
+
+          let status = bytes[i];
+          if ((status & 0x80) !== 0) {
+            runningStatus = status;
+            i++;
+          } else if (runningStatus !== 0) {
+            status = runningStatus;
+          } else {
+            break;
+          }
+
+          const command = status & 0xf0;
+          if (command === 0xc0 || command === 0xd0) {
+            // 1-data-byte messages (Program Change, Channel Pressure)
+            if (i < bytes.length) {
+              const data1 = bytes[i++];
+              handleIncomingMidiMessage({ data: [status, data1, 0] });
+            }
+          } else if (command >= 0x80 && command <= 0xe0) {
+            // 2-data-byte messages (Note Off/On, Poly Pressure, CC, Pitch Bend)
+            if (i + 1 < bytes.length) {
+              const data1 = bytes[i++];
+              const data2 = bytes[i++];
+              handleIncomingMidiMessage({ data: [status, data1, data2] });
+            } else {
+              break;
+            }
+          } else {
+            break;
+          }
+        }
+      }
+
+      function initWebMIDI() {
         if (!navigator.requestMIDIAccess) {
-          dot.className = 'w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-amber-400 shrink-0';
-          label.textContent = 'HID / Virtual';
-          listEl.innerHTML = `
-            <div class="text-amber-400 font-semibold">Web MIDI API not available in this browser frame.</div>
-            <div class="text-[#94A3B8]">Bluetooth HID Keyboard Mode (PageUp/PageDown/Arrows) & Virtual Pedalboard remain 100% active!</div>
-          `;
+          refreshConnectedDevicesUI();
           return;
         }
 
         navigator.requestMIDIAccess({ sysex: false }).then(
           (midiAccess) => {
+            webMidiAccessRef = midiAccess;
             function updateDevices() {
               const inputs = Array.from(midiAccess.inputs.values());
-              if (inputs.length === 0) {
-                dot.className = 'w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-amber-400 shrink-0';
-                label.textContent = 'No MIDI (Ready)';
-                listEl.innerHTML = `
-                  <div class="text-[#F8FAFC]">No USB/BLE MIDI pedals detected yet.</div>
-                  <div class="text-[#94A3B8] text-[11px]">Connect your M-VAVE Chocolate via USB or Bluetooth MIDI, or use Bluetooth HID Keyboard mode.</div>
-                `;
-              } else {
-                dot.className = 'w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#00AEEF] shadow-[0_0_8px_#00AEEF] shrink-0';
-                label.textContent = `MIDI (${inputs.length})`;
-                listEl.innerHTML = inputs.map((inp) => `
-                  <div class="flex items-center justify-between bg-[#00AEEF]/15 border border-[#00AEEF]/40 px-2.5 py-1.5 rounded-lg">
-                    <span class="font-bold text-[#00AEEF]">${escapeHtml(inp.name || 'MIDI Controller')}</span>
-                    <span class="text-[10px] uppercase font-mono text-[#00AEEF]">Connected</span>
-                  </div>
-                `).join('');
-              }
-
               inputs.forEach((input) => {
                 input.onmidimessage = handleIncomingMidiMessage;
               });
+              refreshConnectedDevicesUI();
             }
 
             updateDevices();
             midiAccess.onstatechange = updateDevices;
           },
-          (err) => {
-            dot.className = 'w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-amber-400 shrink-0';
-            label.textContent = 'HID Mode';
-            listEl.innerHTML = `<div class="text-amber-400">MIDI permission restricted (${escapeHtml(err.message)}). Bluetooth Keyboard HID & Virtual Pedalboard are active.</div>`;
+          () => {
+            refreshConnectedDevicesUI();
           }
         );
       }
@@ -2416,6 +1634,7 @@ And praise You again and [F#]again
           state.learningSwitchId = null;
           document.getElementById('midi-config-modal').classList.add('hidden');
         });
+        document.getElementById('connect-ble-midi-btn').addEventListener('click', connectBleMidiDevice);
         document.getElementById('refresh-midi-btn').addEventListener('click', initWebMIDI);
         document.getElementById('clear-midi-log-btn').addEventListener('click', () => {
           document.getElementById('midi-live-log').innerHTML = '';
