@@ -286,6 +286,10 @@
               <input id="pdf-import-input" type="file" accept="application/pdf" class="hidden" />
             </label>
           </div>
+          <button id="open-song-db-btn" class="w-full py-2 px-3 rounded-xl bg-[#00AEEF] hover:bg-[#0095D9] text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
+            <i data-lucide="database" class="w-3.5 h-3.5"></i>
+            <span>Song Database (<span id="db-count-badge">16</span>)</span>
+          </button>
         </div>
 
         <!-- Song List -->
@@ -635,7 +639,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
               <label class="text-[11px] font-bold uppercase tracking-wider text-[#94A3B8]">ChordPro Chart Content</label>
               <button id="convert-plain-to-chordpro-btn" type="button" class="px-2.5 py-1 rounded-lg bg-[#00AEEF]/15 hover:bg-[#00AEEF]/25 border border-[#00AEEF]/40 text-[#00AEEF] text-[11px] font-bold transition flex items-center gap-1.5">
-                <i data-lucide="wand-2" class="w-3.5 h-3.5"></i> Convert Chords-Over-Lyrics
+                <i data-lucide="wand-2" class="w-3.5 h-3.5"></i> Auto-Format & Convert
               </button>
             </div>
             <textarea id="edit-content" rows="12" placeholder="{Verse 1}&#10;[G]Amazing [G7]grace, how [C]sweet the [G]sound&#10;That [G]saved a [Em]wretch like [D]me..." class="w-full flex-1 p-3.5 rounded-xl bg-[#16191E] border border-[#2F3540] font-mono text-xs sm:text-sm text-[#F8FAFC] leading-relaxed focus:outline-none focus:border-[#00AEEF]"></textarea>
@@ -845,6 +849,102 @@
   </div>
 
   <!-- ===================================================================== -->
+  <!-- MODAL 4: BUILT-IN SONG DATABASE & SMART PASTE IMPORTER                -->
+  <!-- ===================================================================== -->
+  <div id="song-database-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5">
+    <div class="bg-[#1E2229] border border-[#2F3540] rounded-2xl w-full max-w-4xl max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Header -->
+      <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-[#2F3540] flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-[#00AEEF]/15 text-[#00AEEF] border border-[#00AEEF]/30 flex items-center justify-center shrink-0">
+            <i data-lucide="database" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-[#F8FAFC]">Song Database & Quick Importer</h2>
+            <p class="hidden sm:block text-xs text-[#94A3B8]">Browse ready-to-play charts or paste chords & lyrics from any source</p>
+          </div>
+        </div>
+        <button id="close-song-db-btn" class="p-2 rounded-xl hover:bg-[#262B33] text-[#94A3B8] hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Mode Switcher Tabs -->
+      <div class="px-4 sm:px-5 pt-3 border-b border-[#2F3540] bg-[#16191E]/50 flex items-center gap-2">
+        <button id="db-tab-catalog-btn" class="px-3.5 py-2 rounded-t-xl text-xs font-extrabold bg-[#1E2229] text-[#00AEEF] border-t border-x border-[#2F3540] flex items-center gap-1.5">
+          <i data-lucide="library" class="w-3.5 h-3.5"></i> Built-In Catalog (16)
+        </button>
+        <button id="db-tab-paste-btn" class="px-3.5 py-2 rounded-t-xl text-xs font-bold text-[#94A3B8] hover:text-white flex items-center gap-1.5">
+          <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i> Smart Paste Song
+        </button>
+      </div>
+
+      <!-- TAB 1: BUILT-IN SONG CATALOG -->
+      <div id="db-catalog-view" class="flex-1 flex flex-col overflow-hidden p-4 sm:p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]"></i>
+            <input id="db-search-input" type="text" placeholder="Filter database by song title, artist, or key..." class="w-full pl-8 pr-3 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-xs text-[#F8FAFC] placeholder-[#94A3B8] focus:outline-none focus:border-[#00AEEF]" />
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="db-filter-select" class="px-3 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-xs font-bold text-[#F8FAFC] focus:outline-none focus:border-[#00AEEF]">
+              <option value="all">All Songs</option>
+              <option value="missing">Not in Library</option>
+              <option value="slow">Slow / Worship Pad (&lt; 72 BPM)</option>
+              <option value="upbeat">Mid / Upbeat (72+ BPM)</option>
+            </select>
+            <button id="db-add-all-btn" class="px-3.5 py-2 rounded-xl bg-[#00AEEF] hover:bg-[#0095D9] text-white font-extrabold text-xs flex items-center gap-1.5 shrink-0 transition">
+              <i data-lucide="download-cloud" class="w-3.5 h-3.5"></i> Add All
+            </button>
+          </div>
+        </div>
+
+        <div id="db-catalog-list" class="flex-1 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-2.5 pr-1">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- TAB 2: SMART PASTE SONG IMPORTER -->
+      <div id="db-paste-view" class="hidden flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-[#94A3B8] mb-1">Song Title *</label>
+            <input id="paste-song-title" type="text" placeholder="e.g. Great Are You Lord" class="w-full px-3 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-xs sm:text-sm text-[#F8FAFC] focus:outline-none focus:border-[#00AEEF]" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-[#94A3B8] mb-1">Artist</label>
+            <input id="paste-song-artist" type="text" placeholder="e.g. All Sons & Daughters" class="w-full px-3 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-xs sm:text-sm text-[#F8FAFC] focus:outline-none focus:border-[#00AEEF]" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-[#94A3B8] mb-1">Key</label>
+              <input id="paste-song-key" type="text" value="G" class="w-full px-2.5 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-xs sm:text-sm font-mono font-bold text-[#00AEEF]" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-[#94A3B8] mb-1">BPM</label>
+              <input id="paste-song-bpm" type="number" value="72" class="w-full px-2.5 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-xs sm:text-sm font-mono text-[#F8FAFC]" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-[#94A3B8]">Paste Raw Chords & Lyrics Below</label>
+            <span class="text-[11px] text-[#00AEEF]">Auto-detects Verse/Chorus headers & converts chords above lyrics</span>
+          </div>
+          <textarea id="paste-raw-content" rows="10" placeholder="Verse 1&#10;G                C2&#10;You give life, You are love&#10;Em7              D&#10;You bring light to the darkness..." class="w-full p-3.5 rounded-xl bg-[#16191E] border border-[#2F3540] font-mono text-xs text-[#F8FAFC] leading-relaxed focus:outline-none focus:border-[#00AEEF]"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2.5 pt-1">
+          <button id="smart-paste-save-btn" class="px-5 py-2.5 rounded-xl bg-[#00AEEF] hover:bg-[#0095D9] text-white font-extrabold text-xs flex items-center gap-1.5 shadow-lg shadow-[#00AEEF]/20 transition">
+            <i data-lucide="sparkles" class="w-4 h-4"></i> Auto-Format & Add to Library
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
   <!-- JAVASCRIPT APPLICATION ENGINE                                         -->
   <!-- ===================================================================== -->
   <script>
@@ -1015,6 +1115,322 @@ And praise You again and [F#]again
         { id: 'D', label: 'Footswitch D', type: 'pc', channel: 0, number: 3, keyCode: 'ArrowRight', action: 'nextSong' },
         { id: 'E', label: 'Bank / Ext E', type: 'cc', channel: 0, number: 24, keyCode: 'Space', action: 'toggleScroll' },
         { id: 'F', label: 'Bank / Ext F', type: 'cc', channel: 0, number: 25, keyCode: 'KeyF', action: 'toggleStage' }
+      ];
+
+      // Curated Built-In Worship & Stage Song Database (16 Complete Charts)
+      const SONG_DATABASE_CATALOG = [
+        ...DEFAULT_SONGS,
+        {
+          id: 'db-10000-reasons',
+          title: '10,000 Reasons (Bless the Lord)',
+          artist: 'Matt Redman',
+          key: 'G',
+          bpm: 73,
+          timeSignature: '4/4',
+          notes: 'Start with Chorus hook on keys/acoustic. Gentle build on Verse 2.',
+          content: `{Chorus}
+Bless the [C]Lord O my [G]soul, [D/F#]O my [Em]soul
+[C]Worship His [G]holy [Dsus4]name [D]
+Sing like [C]never be[Em]fore, [C]O [D]my [Em]soul
+I'll [C]worship Your [D]holy [G]name
+
+{Verse 1}
+The [C]sun comes [G]up it's a [D]new day [Em]dawning
+[C]It's time to [G]sing Your [D]song a[Em]gain
+What[C]ever may [G]pass and what[D]ever lies be[Em]fore me
+[C2]Let me be [G]singing when the [Dsus4]eve[D]ning [G]comes
+
+{Verse 2}
+You're [C]rich in [G]love and You're [D]slow to [Em]anger
+Your [C]name is [G]great and Your [D]heart is [Em]kind
+For [C]all Your [G]goodness I will [D]keep on [Em]singing
+[C2]Ten thousand [G]reasons for my [Dsus4]heart [D]to [G]find
+
+{Verse 3}
+And [C]on that [G]day when my [D]strength is [Em]failing
+The [C]end draws [G]near and my [D]time has [Em]come
+[C]Still my [G]soul will sing Your [D]praise un[Em]ending
+[C2]Ten thousand [G]years and then for[Dsus4]ev[D]er[G]more`
+        },
+        {
+          id: 'db-build-my-life',
+          title: 'Build My Life',
+          artist: 'Pat Barrett / Housefires',
+          key: 'E',
+          bpm: 70,
+          timeSignature: '4/4',
+          notes: 'Atmospheric electric swell on Intro. Big dynamic drop before Bridge.',
+          content: `{Intro}
+[E]  |  [A2]  |  [E/G#]  |  [A2]
+
+{Verse 1}
+[E]Worthy of every [A2]song we could ever sing
+[E/G#]Worthy of all the [A2]praise we could ever bring
+[E]Worthy of every [A2]breath we could ever breathe
+We live for [E/G#]You, oh we live for [A2]You
+
+{Verse 2}
+[E]Jesus the name a[A2]bove every other name
+[E/G#]Jesus the only [A2]One who could ever save
+[E]Worthy of every [A2]breath we could ever breathe
+We live for [E/G#]You, oh we live for [A2]You
+
+{Chorus}
+[A2]Holy, there is no one [F#m7]like You
+There is none be[E]side You
+Open up my [C#m7]eyes in wonder
+[A2]Show me who You are and [F#m7]fill me
+With Your heart and [E]lead me
+In Your love to [C#m7]those around me
+
+{Bridge}
+I will [A2]build my life u[B]pon Your love
+It is a [C#m7]firm foun[E/G#]dation
+I will [A2]put my trust in [B]You alone
+And I will [C#m7]not be [E/G#]shaken`
+        },
+        {
+          id: 'db-what-a-beautiful-name',
+          title: 'What A Beautiful Name',
+          artist: 'Hillsong Worship',
+          key: 'D',
+          bpm: 68,
+          timeSignature: '4/4',
+          notes: 'Keys & vocal only on Verse 1. Snare groove enters on Chorus 2.',
+          content: `{Verse 1}
+You were the [D]Word at the beginning
+One with [G]God the [Bm7]Lord Most [A]High
+Your hidden [Bm7]glory in cre[A/C#]a[D]tion
+Now re[G]vealed in [Bm7]You our [A]Christ
+
+{Chorus 1}
+What a beautiful [D]Name it is, what a beautiful [A]Name it is
+The Name of [Bm7]Jesus [A]Christ my [G]King
+What a beautiful [D/F#]Name it is, nothing com[A]pares to this
+What a beautiful [Bm7]Name it [A]is, the Name of [G]Jesus
+
+{Verse 2}
+You didn't [D]want heaven without us
+So Jesus [G]You brought [Bm7]heaven [A]down
+My sin was [Bm7]great Your love was [A/C#]grea[D]ter
+What could [G]sepa[Bm7]rate us [A]now
+
+{Bridge}
+[G]Death could not hold You, the [A]veil tore before You
+You [Bm7]silenced the boast of sin and [F#m7]grave
+The [G]heavens are roaring the [A]praise of Your glory
+For [Bm7]You are raised to life a[A]gain`
+        },
+        {
+          id: 'db-holy-forever',
+          title: 'Holy Forever',
+          artist: 'Chris Tomlin',
+          key: 'Db',
+          bpm: 72,
+          timeSignature: '4/4',
+          notes: 'Lush pad & piano intro. Keep Verse 1 intimate before lifting on Chorus.',
+          content: `{Verse 1}
+[Db]A thousand gener[Gb2]ations falling [Db]down in worship
+[Bbm7]To sing the song of [Ab]ages to the [Gb2]Lamb
+[Db]And all who've gone be[Gb2]fore us and all who [Db]will believe
+[Bbm7]Will sing the song of [Ab]ages to the [Gb2]Lamb
+
+{Pre-Chorus}
+Your name is the [Bbm7]highest, Your name is the [Ab]greatest
+Your name [Db/F]stands above them [Gb2]all
+All thrones and do[Bbm7]minions, all powers and po[Ab]sitions
+Your name [Db/F]stands above them [Gb2]all
+
+{Chorus}
+And the angels [Gb2]cry, [Bbm7]Ho[Ab]ly
+All creation [Db/F]cries, [Bbm7]Ho[Ab]ly
+You are lifted [Ebm7]high, [Ab]Holy
+Holy for[Db]ever`
+        },
+        {
+          id: 'db-oceans',
+          title: 'Oceans (Where Feet May Fail)',
+          artist: 'Hillsong UNITED',
+          key: 'D',
+          bpm: 66,
+          timeSignature: '4/4',
+          notes: 'Signature violin/synth riff over Bm - A/C# - D - A - G.',
+          content: `{Intro}
+[Bm]  [A/C#]  |  [D]  |  [A]  |  [G]
+
+{Verse 1}
+[Bm]You call me [A/C#]out u[D]pon the waters
+The great un[A]known where feet may [G]fail
+[Bm]And there I [A/C#]find You [D]in the mystery
+In oceans [A]deep my faith will [G]stand
+
+{Chorus}
+And I will [G]call u[D]pon Your [A]name
+And keep my [G]eyes a[D]bove the [A]waves
+When oceans [G]rise my soul will [D]rest in Your em[A]brace
+For I am [G]Yours and [A]You are [Bm]mine
+
+{Bridge}
+[Bm]Spirit lead me where my [G]trust is without borders
+Let me [D]walk upon the waters
+Wher[A]ever You would call me
+[Bm]Take me deeper than my [G]feet could ever wander
+And my [D]faith will be made stronger
+In the [A]presence of my Savior`
+        },
+        {
+          id: 'db-living-hope',
+          title: 'Living Hope',
+          artist: 'Phil Wickham',
+          key: 'Eb',
+          bpm: 72,
+          timeSignature: '4/4',
+          notes: 'Piano ballad intro. Big anthemic Chorus & Outro.',
+          content: `{Verse 1}
+[Eb]How great the chasm that [Bb]lay between us
+[Ab]How high the mountain I [Cm]could not [Bb]climb
+[Eb]In desperation I [Bb]turned to heaven
+[Ab]And spoke Your [Bb]name into the [Eb]night
+
+{Chorus}
+[Ab]Halle[Eb]lujah, [Bb]praise the One who set me [Cm]free
+[Ab]Halle[Eb]lujah, [Bb]death has lost its grip on [Cm]me
+You have [Ab]broken every [Eb]chain, there's sal[Bb]vation in Your [Cm]name
+Jesus [Ab]Christ, my [Bb]living [Eb]hope`
+        },
+        {
+          id: 'db-great-are-you-lord',
+          title: 'Great Are You Lord',
+          artist: 'All Sons & Daughters',
+          key: 'A',
+          bpm: 72,
+          timeSignature: '6/8',
+          notes: '6/8 sway feel. Repeat Bridge multiple times building intensity.',
+          content: `{Verse 1}
+[D]You give life, You are [F#m]love
+You bring [E]light to the darkness
+[D]You give hope, You re[F#m]store
+Every [E]heart that is broken
+[D]Great are [F#m]You, [E]Lord
+
+{Chorus}
+It's Your [D]breath in our [F#m]lungs
+So we [E]pour out our praise, we pour out our praise
+It's Your [D]breath in our [F#m]lungs
+So we [E]pour out our praise to You only
+
+{Bridge}
+[A]All the earth will shout Your praise
+[Asus4]Our hearts will cry, these bones will sing
+[D]Great are You, [A]Lord`
+        },
+        {
+          id: 'db-how-great-is-our-god',
+          title: 'How Great Is Our God',
+          artist: 'Chris Tomlin',
+          key: 'C',
+          bpm: 78,
+          timeSignature: '4/4',
+          notes: 'Classic worship anthem. Easy to transition into Chorus reprise.',
+          content: `{Verse 1}
+The [C]splendor of the [Am7]King, clothed in majesty
+Let all the earth re[F2]joice, all the earth rejoice
+He [C]wraps Himself in [Am7]light, and darkness tries to hide
+And trembles at His [F2]voice, trembles at His voice
+
+{Chorus}
+How [C]great is our God, sing with me
+How [Am7]great is our God, and all will see
+How [F2]great, how [G]great is our [C]God
+
+{Bridge}
+[C]Name above all names
+[Am7]Worthy of all praise
+My [F2]heart will sing how [G]great is our [C]God`
+        },
+        {
+          id: 'db-cornerstone',
+          title: 'Cornerstone',
+          artist: 'Hillsong Worship',
+          key: 'C',
+          bpm: 71,
+          timeSignature: '4/4',
+          notes: 'Driving eighth-note pulse on Verse 2. Acoustic breakdown on final Chorus.',
+          content: `{Verse 1}
+My [C]hope is built on nothing less
+Than [F]Jesus' blood and [G]righteousness
+I [Am]dare not trust the [Am/G]sweetest frame
+But [F]wholly trust in [G]Jesus' [C]Name
+
+{Chorus}
+[F]Christ a[Am]lone, [G]Cornerstone
+[C/E]Weak made [F]strong in the [Am]Savior's [G]love
+[C/E]Through the [F]storm He is [Am]Lord
+[G]Lord of [C]all`
+        },
+        {
+          id: 'db-king-of-kings',
+          title: 'King of Kings',
+          artist: 'Hillsong Worship',
+          key: 'D',
+          bpm: 68,
+          timeSignature: '4/4',
+          notes: 'Strings & piano lead Verse 1. Full band enters on Chorus 1.',
+          content: `{Verse 1}
+In the [D/F#]darkness we were [G]waiting
+Without [A]hope without [D]light
+Till from [D/F#]heaven You came [G]running
+There was [A]mercy in Your [D]eyes
+
+{Chorus}
+[D]Praise the Father, [G]praise the Son
+[Bm]Praise the Spirit [A]three in one
+[D]God of glory, [G]Majesty
+[Bm]Praise for[G]ever to the [A]King of [D]Kings`
+        },
+        {
+          id: 'db-firm-foundation',
+          title: 'Firm Foundation (He Won\'t)',
+          artist: 'Cody Carnes / Maverick City',
+          key: 'Bb',
+          bpm: 74,
+          timeSignature: '4/4',
+          notes: 'Gospel-soul groove. Watch dynamics on "He won\'t fail" refrain.',
+          content: `{Chorus}
+[Bb]Christ is my firm foun[Eb]dation
+The [Bb/D]rock on which I [F]stand
+When [Bb]everything a[Eb]round me is shaken
+I've [Bb/D]never been more [F]glad
+That I [Gm7]put my faith in [Eb]Jesus
+'Cause He's [Bb/D]never let me [F]down
+He's [Gm7]faithful through gener[Eb]ations
+So [Bb/D]why would He fail [F]now? He won't [Bb]
+
+{Verse 1}
+[Bb]I've still got joy in [Eb]chaos
+I've got [Gm7]peace that makes no [F]sense
+So I [Bb]won't be going [Eb]under
+I'm not [Gm7]held by my own [F]strength`
+        },
+        {
+          id: 'db-this-is-amazing-grace',
+          title: 'This Is Amazing Grace',
+          artist: 'Phil Wickham',
+          key: 'Bb',
+          bpm: 98,
+          timeSignature: '4/4',
+          notes: 'High-energy opener. Crisp electric guitar riff on Intro & Chorus.',
+          content: `{Verse 1}
+[Bb]Who breaks the power of sin and darkness
+[Eb]Whose love is mighty and so much stronger
+The [Gm]King of Glory, the [F]King above all [Eb]kings
+
+{Chorus}
+This is a[Bb]mazing grace, this is un[Eb]failing love
+That You would [Gm]take my place, that You would [F]bear my cross
+You laid [Bb]down Your life, that I would [Eb]be set free
+[Gm]Oh, Jesus I sing for [F]all that You've done for [Bb]me`
+        }
       ];
 
       const AVAILABLE_ACTIONS = [
@@ -1230,103 +1646,83 @@ And praise You again and [F#]again
 
       function transposeChordSymbol(chord, semitones, useFlats) {
         if (!chord) return chord;
-        return chord.replace(/([A-G][#b]?)/g, (match) => {
-          return transposeNoteRoot(match, semitones, useFlats);
-        });
+      function normalizeChordSymbol(rawChord) {
+        const parts = rawChord.trim().split('/');
+        const formatPart = (part, isBass) => {
+          const m = part.match(/^([A-Ga-g])([#b]?)(.*)$/);
+          if (!m) return part;
+          const root = m[1].toUpperCase();
+          const accidental = m[2] === '#' ? '#' : m[2].toLowerCase() === 'b' ? 'b' : '';
+          if (isBass) return root + accidental;
+          let suffix = m[3] || '';
+          suffix = suffix
+            .replace(/MAJ/gi, 'maj')
+            .replace(/MIN/gi, 'min')
+            .replace(/DIM/gi, 'dim')
+            .replace(/AUG/gi, 'aug')
+            .replace(/SUS/gi, 'sus')
+            .replace(/ADD/gi, 'add')
+            .replace(/^M(?=[0-9]|$)/, 'm');
+          return root + accidental + suffix;
+        };
+        if (parts.length === 2) {
+          return `${formatPart(parts[0], false)}/${formatPart(parts[1], true)}`;
+        }
+        return formatPart(parts[0], false);
       }
 
-      // =========================================================================
-      // 6. CHORDPRO PARSER, SONG MAP EXTRACTOR & CHARTBUILDER RENDERER
-      // =========================================================================
-      function parseAndRenderChordPro(rawText, semitones = 0, useFlats = false, isDarkSheet = false) {
-        const lines = (rawText || '').split(/\r?\n/);
-        const htmlParts = [];
-        const sections = [];
-        let inSection = false;
+      function normalizeChordProLineCapitalization(line) {
+        const tokens = line.split(/(\[[^\]]+\])/g);
+        const lyricOnly = tokens
+          .filter((t) => !(t.startsWith('[') && t.endsWith(']')))
+          .join('');
+        const letters = lyricOnly.match(/[A-Za-z]/g) || [];
+        const upperLetters = lyricOnly.match(/[A-Z]/g) || [];
+        const needsCaseReset =
+          letters.length >= 3 &&
+          (upperLetters.length / letters.length > 0.65 || upperLetters.length === 0);
 
-        const chordColorStyle = isDarkSheet ? 'color: #38BDF8;' : 'color: #0088CC;';
-        const lyricColorClass = isDarkSheet ? 'text-[#F1F5F9]' : 'text-[#0F172A]';
+        let capitalizeNextWord = true;
 
-        for (let i = 0; i < lines.length; i++) {
-          const line = lines[i];
-          const trimmed = line.trim();
-
-          if (!trimmed) {
-            htmlParts.push('<div class="h-3"></div>');
-            continue;
-          }
-
-          const curlyMatch = trimmed.match(/^\{(.+)\}$/);
-          const standaloneSectionMatch = trimmed.match(/^\[(Intro|Verse.*|Chorus.*|Bridge.*|Pre-Chorus.*|Pre Chorus.*|Outro.*|Instrumental.*|Tag.*|Interlude.*|Solo.*|Ending.*)\]$/i);
-
-          if (curlyMatch || standaloneSectionMatch) {
-            if (inSection) htmlParts.push('</div>');
-            const title = (curlyMatch ? curlyMatch[1] : standaloneSectionMatch[1]).replace(/^comment:\s*/i, '').trim();
-            const colorMeta = getSectionColorMeta(title);
-            const secId = `chart-sec-${sections.length}`;
-            sections.push({ id: secId, title, hex: colorMeta.hex });
-
-            htmlParts.push(`<div id="${secId}" class="chart-section-block" style="border-left-color: ${colorMeta.hex};">`);
-            inSection = true;
-            htmlParts.push(`<div class="section-pill-badge" style="background-color: ${colorMeta.hex};">${escapeHtml(title)}</div>`);
-            continue;
-          }
-
-          const regex = /\[([^\]]+)\]/g;
-          let lastIndex = 0;
-          let match;
-          const segments = [];
-
-          while ((match = regex.exec(line)) !== null) {
-            if (match.index > lastIndex) {
-              const leadingText = line.slice(lastIndex, match.index);
-              if (segments.length === 0) {
-                segments.push({ chord: '', lyric: leadingText });
-              } else {
-                segments[segments.length - 1].lyric += leadingText;
-              }
+        return tokens
+          .map((token) => {
+            if (token.startsWith('[') && token.endsWith(']')) {
+              const inner = token.slice(1, -1).trim();
+              return `[${normalizeChordSymbol(inner)}]`;
             }
-            const rawChord = match[1].trim();
-            const transposed = transposeChordSymbol(rawChord, semitones, useFlats);
-            segments.push({ chord: transposed, lyric: '' });
-            lastIndex = regex.lastIndex;
-          }
 
-          if (lastIndex < line.length) {
-            const tailText = line.slice(lastIndex);
-            if (segments.length === 0) {
-              segments.push({ chord: '', lyric: tailText });
-            } else {
-              segments[segments.length - 1].lyric += tailText;
+            let seg = needsCaseReset ? token.toLowerCase() : token;
+
+            if (capitalizeNextWord && /[A-Za-z]/.test(seg)) {
+              seg = seg.replace(/[A-Za-z]/, (ch) => ch.toUpperCase());
+              capitalizeNextWord = false;
             }
-          }
 
-          if (segments.length === 0) {
-            segments.push({ chord: '', lyric: line });
-          }
+            seg = seg.replace(/([.!?]\s+)([a-z])/g, (_, punct, ch) => punct + ch.toUpperCase());
+            if (/[.!?]\s*$/.test(seg)) {
+              capitalizeNextWord = true;
+            }
 
-          let lineHtml = '<div class="chord-line">';
-          for (const seg of segments) {
-            const safeChord = escapeHtml(seg.chord);
-            const safeLyric = seg.lyric === '' ? '&nbsp;' : escapeHtml(seg.lyric);
-            lineHtml += `
-              <span class="chord-segment">
-                <span class="chord-symbol" style="${chordColorStyle}">${safeChord}</span>
-                <span class="lyric-text ${lyricColorClass}">${safeLyric}</span>
-              </span>`;
-          }
-          lineHtml += '</div>';
-          htmlParts.push(lineHtml);
-        }
+            seg = seg.replace(/\bi(?:'(m|ve|ll|d))?\b/gi, (_, contraction) =>
+              contraction ? `I'${contraction.toLowerCase()}` : 'I'
+            );
 
-        if (inSection) htmlParts.push('</div>');
-        return { html: htmlParts.join(''), sections };
+            seg = seg.replace(
+              /\b(god|jesus|christ|lord|savior|saviour|hallelujah|amen)\b/gi,
+              (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+            );
+            seg = seg.replace(/\bholy\s+spirit\b/gi, 'Holy Spirit');
+
+            return seg;
+          })
+          .join('');
       }
 
       function convertPlainToChordPro(text) {
-        const lines = text.split(/\r?\n/);
+        const lines = (text || '').split(/\r?\n/);
         const output = [];
-        const chordTokenRegex = /^[A-G][#b]?(m|maj|min|dim|aug|sus|add)?[0-9]*(\/[A-G][#b]?)?$/;
+        const chordTokenRegex = /^[A-Ga-g][#b]?(m|maj|min|dim|aug|sus|add)?[0-9]*(\/[A-Ga-g][#b]?)?$/;
+        const sectionHeaderRegex = /^[\[\(\{]?\s*((?:intro|verse|pre-?\s*chorus|chorus|refrain|bridge|outro|ending|tag|interlude|instrumental|solo|turnaround|vamp)(?:\s*(?:[0-9]+[a-z]?|[a-z]|reprise|instrumental|breakdown|build))*)\s*[\]\)\}]?\s*:?$/i;
 
         function isChordLine(str) {
           const tokens = str.trim().split(/\s+/).filter(Boolean);
@@ -1341,9 +1737,26 @@ And praise You again and [F#]again
 
         for (let i = 0; i < lines.length; i++) {
           const current = lines[i];
+          const trimmed = current.trim();
           const next = lines[i + 1];
 
-          if (isChordLine(current) && next !== undefined && next.trim().length > 0 && !isChordLine(next)) {
+          const secMatch = trimmed.match(sectionHeaderRegex);
+          if (secMatch) {
+            const titleCased = secMatch[1]
+              .trim()
+              .toLowerCase()
+              .replace(/\b[a-z]/g, (ch) => ch.toUpperCase());
+            output.push(`{${titleCased}}`);
+            continue;
+          }
+
+          if (
+            isChordLine(current) &&
+            next !== undefined &&
+            next.trim().length > 0 &&
+            !isChordLine(next) &&
+            !sectionHeaderRegex.test(next.trim())
+          ) {
             const chords = [];
             const wordRegex = /\S+/g;
             let m;
@@ -1360,13 +1773,16 @@ And praise You again and [F#]again
                 merged = merged.slice(0, index) + `[${chord}]` + merged.slice(index);
               }
             }
-            output.push(merged);
+            output.push(normalizeChordProLineCapitalization(merged));
             i++;
           } else if (isChordLine(current)) {
-            const bracketed = current.replace(/\S+/g, (tok) => `[${tok}]`);
+            const bracketed = current.replace(/\S+/g, (tok) => {
+              const clean = tok.replace(/[|]/g, '');
+              return clean ? `[${normalizeChordSymbol(tok)}]` : tok;
+            });
             output.push(bracketed);
           } else {
-            output.push(current);
+            output.push(normalizeChordProLineCapitalization(current));
           }
         }
         return output.join('\n');
@@ -2461,6 +2877,102 @@ And praise You again and [F#]again
       }
 
       // =========================================================================
+      // 11B. SONG DATABASE CATALOG & SMART PASTE ENGINE
+      // =========================================================================
+      function renderSongDatabaseModal() {
+        const listEl = document.getElementById('db-catalog-list');
+        if (!listEl) return;
+        const search = (document.getElementById('db-search-input').value || '').toLowerCase();
+        const filterMode = document.getElementById('db-filter-select').value;
+        const existingTitles = new Set(state.songs.map((s) => s.title.toLowerCase().trim()));
+
+        document.getElementById('db-count-badge').textContent = SONG_DATABASE_CATALOG.length;
+
+        const filtered = SONG_DATABASE_CATALOG.filter((item) => {
+          const matchesQuery =
+            item.title.toLowerCase().includes(search) ||
+            (item.artist || '').toLowerCase().includes(search) ||
+            (item.key || '').toLowerCase().includes(search);
+          if (!matchesQuery) return false;
+
+          const inLib = existingTitles.has(item.title.toLowerCase().trim());
+          if (filterMode === 'missing' && inLib) return false;
+          if (filterMode === 'slow' && (item.bpm || 75) >= 72) return false;
+          if (filterMode === 'upbeat' && (item.bpm || 75) < 72) return false;
+          return true;
+        });
+
+        if (!filtered.length) {
+          listEl.innerHTML = '<div class="col-span-full text-center py-8 text-xs text-[#94A3B8]">No matching songs in catalog. Try Smart Paste Song to add any custom chart!</div>';
+          return;
+        }
+
+        listEl.innerHTML = filtered.map((song) => {
+          const inLib = existingTitles.has(song.title.toLowerCase().trim());
+          return `
+            <div class="p-3 rounded-xl bg-[#16191E] border border-[#2F3540] flex items-center justify-between gap-2.5">
+              <div class="min-w-0 flex-1">
+                <div class="font-bold text-xs sm:text-sm text-[#F8FAFC] truncate">${escapeHtml(song.title)}</div>
+                <div class="text-[11px] text-[#94A3B8] truncate mt-0.5">${escapeHtml(song.artist || '')}</div>
+                <div class="flex items-center gap-1.5 mt-1.5">
+                  <span class="px-1.5 py-0.5 rounded bg-[#00AEEF]/15 text-[#00AEEF] font-mono font-bold text-[10px]">Key: ${escapeHtml(song.key)}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-[#262B33] text-[#94A3B8] font-mono text-[10px]">${song.bpm} BPM</span>
+                  <span class="px-1.5 py-0.5 rounded bg-[#262B33] text-[#94A3B8] font-mono text-[10px]">${escapeHtml(song.timeSignature || '4/4')}</span>
+                </div>
+              </div>
+              <button data-db-add="${song.id}" class="px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 transition flex items-center gap-1 ${
+                inLib
+                  ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/25'
+                  : 'bg-[#00AEEF] hover:bg-[#0095D9] text-white shadow-sm'
+              }">
+                <i data-lucide="${inLib ? 'check' : 'plus'}" class="w-3.5 h-3.5"></i>
+                <span>${inLib ? 'Open' : 'Add'}</span>
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('[data-db-add]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const dbItem = SONG_DATABASE_CATALOG.find((s) => s.id === btn.dataset.dbAdd);
+            if (!dbItem) return;
+
+            const existing = state.songs.find(
+              (s) => s.title.toLowerCase().trim() === dbItem.title.toLowerCase().trim()
+            );
+            if (existing) {
+              selectSong(existing.id);
+              document.getElementById('song-database-modal').classList.add('hidden');
+              closeMobileSidebar();
+              return;
+            }
+
+            const cloned = {
+              ...structuredClone(dbItem),
+              id: 'song-' + Date.now() + '-' + Math.floor(Math.random() * 999)
+            };
+            state.songs.unshift(cloned);
+            state.activeSongId = cloned.id;
+            state.transpose = 0;
+            saveState();
+            renderAll();
+            renderSongDatabaseModal();
+            showToast(`Added "${cloned.title}" to library!`, 'cyan');
+          });
+        });
+
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function autoFormatSmartPaste(rawText) {
+        return convertPlainToChordPro(rawText);
+      }
+          return line;
+        });
+        return convertPlainToChordPro(normalizedLines.join('\n'));
+      }
+
+      // =========================================================================
       // 12. EVENT LISTENERS WIRING
       // =========================================================================
       function bindEvents() {
@@ -2800,6 +3312,84 @@ And praise You again and [F#]again
           };
           reader.readAsText(file);
           e.target.value = '';
+        });
+
+        // Song Database & Smart Paste Modal Events
+        document.getElementById('open-song-db-btn').addEventListener('click', () => {
+          renderSongDatabaseModal();
+          document.getElementById('song-database-modal').classList.remove('hidden');
+        });
+        document.getElementById('close-song-db-btn').addEventListener('click', () => {
+          document.getElementById('song-database-modal').classList.add('hidden');
+        });
+        document.getElementById('db-search-input').addEventListener('input', renderSongDatabaseModal);
+        document.getElementById('db-filter-select').addEventListener('change', renderSongDatabaseModal);
+
+        document.getElementById('db-add-all-btn').addEventListener('click', () => {
+          const existingTitles = new Set(state.songs.map((s) => s.title.toLowerCase().trim()));
+          let addedCount = 0;
+          SONG_DATABASE_CATALOG.forEach((item, idx) => {
+            if (!existingTitles.has(item.title.toLowerCase().trim())) {
+              state.songs.push({
+                ...structuredClone(item),
+                id: 'song-' + Date.now() + '-' + idx
+              });
+              addedCount++;
+            }
+          });
+          if (addedCount > 0) {
+            saveState();
+            renderAll();
+            renderSongDatabaseModal();
+            showToast(`Added ${addedCount} new songs to your library!`, 'cyan');
+          } else {
+            showToast('All 16 catalog songs are already in your library!', 'cyan');
+          }
+        });
+
+        document.getElementById('db-tab-catalog-btn').addEventListener('click', () => {
+          document.getElementById('db-catalog-view').classList.remove('hidden');
+          document.getElementById('db-paste-view').classList.add('hidden');
+          document.getElementById('db-tab-catalog-btn').className = 'px-3.5 py-2 rounded-t-xl text-xs font-extrabold bg-[#1E2229] text-[#00AEEF] border-t border-x border-[#2F3540] flex items-center gap-1.5';
+          document.getElementById('db-tab-paste-btn').className = 'px-3.5 py-2 rounded-t-xl text-xs font-bold text-[#94A3B8] hover:text-white flex items-center gap-1.5';
+        });
+
+        document.getElementById('db-tab-paste-btn').addEventListener('click', () => {
+          document.getElementById('db-paste-view').classList.remove('hidden');
+          document.getElementById('db-catalog-view').classList.add('hidden');
+          document.getElementById('db-tab-paste-btn').className = 'px-3.5 py-2 rounded-t-xl text-xs font-extrabold bg-[#1E2229] text-[#00AEEF] border-t border-x border-[#2F3540] flex items-center gap-1.5';
+          document.getElementById('db-tab-catalog-btn').className = 'px-3.5 py-2 rounded-t-xl text-xs font-bold text-[#94A3B8] hover:text-white flex items-center gap-1.5';
+        });
+
+        document.getElementById('smart-paste-save-btn').addEventListener('click', () => {
+          const title = document.getElementById('paste-song-title').value.trim();
+          const raw = document.getElementById('paste-raw-content').value.trim();
+          if (!title || !raw) {
+            showToast('Enter a Song Title and paste lyrics/chords first.', 'amber');
+            return;
+          }
+          const formatted = autoFormatSmartPaste(raw);
+          const newSong = {
+            id: 'song-' + Date.now(),
+            title,
+            artist: document.getElementById('paste-song-artist').value.trim() || 'Custom Chart',
+            key: document.getElementById('paste-song-key').value.trim() || 'G',
+            bpm: Number(document.getElementById('paste-song-bpm').value) || 72,
+            timeSignature: '4/4',
+            notes: '',
+            content: formatted
+          };
+          state.songs.unshift(newSong);
+          state.activeSongId = newSong.id;
+          state.transpose = 0;
+          saveState();
+          renderAll();
+          document.getElementById('paste-song-title').value = '';
+          document.getElementById('paste-song-artist').value = '';
+          document.getElementById('paste-raw-content').value = '';
+          document.getElementById('song-database-modal').classList.add('hidden');
+          closeMobileSidebar();
+          showToast(`Formatted & added "${newSong.title}"!`, 'cyan');
         });
       }
 
