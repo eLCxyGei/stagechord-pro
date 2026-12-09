@@ -1646,6 +1646,102 @@ You laid [Bb]down Your life, that I would [Eb]be set free
 
       function transposeChordSymbol(chord, semitones, useFlats) {
         if (!chord) return chord;
+        return chord.replace(/([A-G][#b]?)/g, (match) => {
+          return transposeNoteRoot(match, semitones, useFlats);
+        });
+      }
+
+      // =========================================================================
+      // 6. CHORDPRO PARSER, SONG MAP EXTRACTOR & CHARTBUILDER RENDERER
+      // =========================================================================
+      function parseAndRenderChordPro(rawText, semitones = 0, useFlats = false, isDarkSheet = false) {
+        const lines = (rawText || '').split(/\r?\n/);
+        const htmlParts = [];
+        const sections = [];
+        let inSection = false;
+
+        // MultiTracks ChartBuilder Chord Colors
+        const chordColorStyle = isDarkSheet ? 'color: #38BDF8;' : 'color: #0088CC;';
+        const lyricColorClass = isDarkSheet ? 'text-[#F1F5F9]' : 'text-[#0F172A]';
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          const trimmed = line.trim();
+
+          if (!trimmed) {
+            htmlParts.push('<div class="h-3"></div>');
+            continue;
+          }
+
+          // Section Header: {Verse 1} or standalone [Chorus]
+          const curlyMatch = trimmed.match(/^\{(.+)\}$/);
+          const standaloneSectionMatch = trimmed.match(/^\[(Intro|Verse.*|Chorus.*|Bridge.*|Pre-Chorus.*|Pre Chorus.*|Outro.*|Instrumental.*|Tag.*|Interlude.*|Solo.*|Ending.*)\]$/i);
+
+          if (curlyMatch || standaloneSectionMatch) {
+            if (inSection) htmlParts.push('</div>');
+            const title = (curlyMatch ? curlyMatch[1] : standaloneSectionMatch[1]).replace(/^comment:\s*/i, '').trim();
+            const colorMeta = getSectionColorMeta(title);
+            const secId = `chart-sec-${sections.length}`;
+            sections.push({ id: secId, title, hex: colorMeta.hex });
+
+            htmlParts.push(`<div id="${secId}" class="chart-section-block" style="border-left-color: ${colorMeta.hex};">`);
+            inSection = true;
+            htmlParts.push(`<div class="section-pill-badge" style="background-color: ${colorMeta.hex};">${escapeHtml(title)}</div>`);
+            continue;
+          }
+
+          // Parse inline [Chord]Lyric segments
+          const regex = /\[([^\]]+)\]/g;
+          let lastIndex = 0;
+          let match;
+          const segments = [];
+
+          while ((match = regex.exec(line)) !== null) {
+            if (match.index > lastIndex) {
+              const leadingText = line.slice(lastIndex, match.index);
+              if (segments.length === 0) {
+                segments.push({ chord: '', lyric: leadingText });
+              } else {
+                segments[segments.length - 1].lyric += leadingText;
+              }
+            }
+            const rawChord = match[1].trim();
+            const transposed = transposeChordSymbol(rawChord, semitones, useFlats);
+            segments.push({ chord: transposed, lyric: '' });
+            lastIndex = regex.lastIndex;
+          }
+
+          if (lastIndex < line.length) {
+            const tailText = line.slice(lastIndex);
+            if (segments.length === 0) {
+              segments.push({ chord: '', lyric: tailText });
+            } else {
+              segments[segments.length - 1].lyric += tailText;
+            }
+          }
+
+          if (segments.length === 0) {
+            segments.push({ chord: '', lyric: line });
+          }
+
+          let lineHtml = '<div class="chord-line">';
+          for (const seg of segments) {
+            const safeChord = escapeHtml(seg.chord);
+            const safeLyric = seg.lyric === '' ? '&nbsp;' : escapeHtml(seg.lyric);
+            lineHtml += `
+              <span class="chord-segment">
+                <span class="chord-symbol" style="${chordColorStyle}">${safeChord}</span>
+                <span class="lyric-text ${lyricColorClass}">${safeLyric}</span>
+              </span>`;
+          }
+          lineHtml += '</div>';
+          htmlParts.push(lineHtml);
+        }
+
+        if (inSection) htmlParts.push('</div>');
+        return { html: htmlParts.join(''), sections };
+      }
+
       function normalizeChordSymbol(rawChord) {
         const parts = rawChord.trim().split('/');
         const formatPart = (part, isBass) => {
@@ -1767,10 +1863,11 @@ You laid [Bb]down Your life, that I would [Eb]be set free
             let merged = next;
             for (let c = chords.length - 1; c >= 0; c--) {
               const { index, chord } = chords[c];
+              const cleanChord = normalizeChordSymbol(chord);
               if (index >= merged.length) {
-                merged = merged.padEnd(index, ' ') + `[${chord}]`;
+                merged = merged.padEnd(index, ' ') + `[${cleanChord}]`;
               } else {
-                merged = merged.slice(0, index) + `[${chord}]` + merged.slice(index);
+                merged = merged.slice(0, index) + `[${cleanChord}]` + merged.slice(index);
               }
             }
             output.push(normalizeChordProLineCapitalization(merged));
@@ -2966,10 +3063,6 @@ You laid [Bb]down Your life, that I would [Eb]be set free
 
       function autoFormatSmartPaste(rawText) {
         return convertPlainToChordPro(rawText);
-      }
-          return line;
-        });
-        return convertPlainToChordPro(normalizedLines.join('\n'));
       }
 
       // =========================================================================
