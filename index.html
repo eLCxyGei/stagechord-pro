@@ -199,9 +199,14 @@
         <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#00AEEF] flex items-center justify-center shadow-lg shadow-[#00AEEF]/20 shrink-0">
           <i data-lucide="music" class="w-4 h-4 sm:w-5 sm:h-5 text-white"></i>
         </div>
-        <span class="font-extrabold tracking-tight text-sm sm:text-lg text-[#F8FAFC] leading-none truncate">
-          StageChord <span class="text-[#00AEEF]">ChartBuilder</span>
-        </span>
+        <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <span class="font-extrabold tracking-tight text-sm sm:text-lg text-[#F8FAFC] leading-none truncate">
+            StageChord
+          </span>
+          <span class="px-2 py-0.5 rounded-md bg-[#1e2021] border border-[#2F3540] font-extrabold tracking-tight text-xs sm:text-sm text-[#CBD5E1] leading-none shrink-0">
+            ChartBuilder
+          </span>
+        </div>
       </div>
     </div>
 
@@ -250,8 +255,8 @@
     <!-- Mobile / Portrait Sidebar Backdrop Overlay -->
     <div id="sidebar-backdrop" class="hidden md:hidden fixed inset-0 bg-black/60 backdrop-blur-[1px] z-10 transition-opacity"></div>
 
-    <!-- LEFT SIDEBAR: STUDIO GRAPHITE (#1E2229) -->
-    <aside id="left-sidebar" class="w-80 max-w-[85vw] bg-[#1E2229] border-r border-[#2F3540] flex flex-col shrink-0 z-20 transition-transform duration-300 absolute md:relative inset-y-0 left-0 -translate-x-full md:translate-x-0">
+    <!-- LEFT SIDEBAR: STUDIO GRAPHITE (#1E2229) — Hidden by default on startup -->
+    <aside id="left-sidebar" class="hidden w-80 max-w-[85vw] bg-[#1E2229] border-r border-[#2F3540] flex-col shrink-0 z-20 transition-transform duration-300 absolute md:relative inset-y-0 left-0">
       <!-- Sidebar Tabs: Songs vs Setlists -->
       <div class="p-3 border-b border-[#2F3540]">
         <div class="grid grid-cols-2 gap-1.5 bg-[#16191E] p-1 rounded-xl border border-[#2F3540]">
@@ -332,11 +337,11 @@
 
       <!-- =================================================================== -->
       <!-- SCALED & PROPORTIONALLY SPACED TOP FUNCTION TOOLBAR (#262B33)       -->
-      <!-- Portrait (< lg): 2 clean uniform rows; Landscape (lg+): 1 crisp row -->
+      <!-- Adapts dynamically when sidebar opens on tablet so controls never overlap -->
       <!-- =================================================================== -->
       <div id="stage-control-ribbon" class="border-b border-[#2F3540] bg-[#262B33] px-2.5 sm:px-4 lg:px-5 py-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 shrink-0 z-10">
 
-        <!-- ROW 1 (Portrait) / LEFT GROUP (Landscape): Key / Shift, Enharmonic, Capo, Commit Key -->
+        <!-- ROW 1 (Portrait / Tablet w/ Sidebar) / LEFT GROUP (Wide Landscape): Key / Shift, Enharmonic, Capo, Commit Key -->
         <div class="flex items-center justify-between lg:justify-start gap-1.5 sm:gap-2 w-full lg:w-auto">
           <!-- Transpose Stepper Pill (Uniform h-9 sm:h-10) -->
           <div class="h-9 sm:h-10 flex items-center bg-[#1E2229] border border-[#2F3540] rounded-xl p-1 shrink-0">
@@ -518,16 +523,11 @@
         </div>
       </div>
 
-      <!-- COMPACT PORTRAIT & LANDSCAPE M-VAVE CHOCOLATE 4-FOOTSWITCH BAR (#1E2229) -->
-      <div id="virtual-pedalboard" class="border-t border-[#2F3540] bg-[#1E2229] px-2.5 sm:px-6 py-2 shrink-0 z-20">
-        <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5 sm:gap-3">
-          <div class="flex items-center justify-between sm:justify-start w-full sm:w-auto gap-2 text-xs">
-            <span class="px-2 py-0.5 rounded-md bg-[#00AEEF]/15 border border-[#00AEEF]/40 font-mono font-bold text-[10px] text-[#00AEEF] shrink-0">M-VAVE CHOCOLATE</span>
-            <span id="pedal-last-signal" class="text-[#94A3B8] font-mono text-[10px] sm:text-[11px] truncate max-w-[190px]">Ready — Tap or Press Pedal</span>
-          </div>
-
-          <!-- 4 Interactive Footswitches (A, B, C, D) -->
-          <div class="grid grid-cols-4 gap-1.5 sm:gap-2.5 w-full sm:w-auto">
+      <!-- CENTERED M-VAVE CHOCOLATE 4-FOOTSWITCH BAR (#1E2229) -->
+      <div id="virtual-pedalboard" class="border-t border-[#2F3540] bg-[#1E2229] px-3 sm:px-6 py-2 shrink-0 z-20">
+        <div class="max-w-lg mx-auto flex items-center justify-center">
+          <!-- 4 Centered Interactive Footswitches (A, B, C, D) -->
+          <div class="grid grid-cols-4 gap-2 sm:gap-3 w-full">
             <button data-pedal="A" class="virtual-pedal-btn group relative px-2 sm:px-4 py-1.5 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] active:scale-95 transition shadow-md flex flex-col items-center">
               <div class="flex items-center gap-1">
                 <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-[#00AEEF] group-hover:shadow-[0_0_8px_#00AEEF]"></span>
@@ -1078,7 +1078,8 @@ And praise You again and [F#]again
         midiBindings: [],
         learningSwitchId: null,
         editingSongId: null,
-        hidPedalConnected: false
+        hidPedalConnected: false,
+        sidebarOpen: false
       };
 
       let autoScrollRafId = null;
@@ -1104,12 +1105,51 @@ And praise You again and [F#]again
         }
       });
 
+      function updateToolbarLayout() {
+        const ribbon = document.getElementById('stage-control-ribbon');
+        if (!ribbon) return;
+        // When sidebar is open on tablets (< 1360px), stack toolbar rows so Commit Key & Scroll never collide
+        const stackRows = state.sidebarOpen && window.innerWidth < 1360;
+        ribbon.classList.toggle('lg:flex-row', !stackRows);
+        ribbon.classList.toggle('lg:items-center', !stackRows);
+        ribbon.classList.toggle('lg:justify-between', !stackRows);
+      }
+
+      function setSidebarOpen(isOpen) {
+        state.sidebarOpen = Boolean(isOpen);
+        const sb = document.getElementById('left-sidebar');
+        const backdrop = document.getElementById('sidebar-backdrop');
+        if (state.sidebarOpen) {
+          sb.classList.remove('hidden');
+          sb.classList.add('flex');
+          if (window.innerWidth < 768) {
+            backdrop.classList.remove('hidden');
+          } else {
+            backdrop.classList.add('hidden');
+          }
+        } else {
+          sb.classList.add('hidden');
+          sb.classList.remove('flex');
+          backdrop.classList.add('hidden');
+        }
+        updateToolbarLayout();
+      }
+
       function closeMobileSidebar() {
         if (window.innerWidth < 768) {
-          document.getElementById('left-sidebar').classList.add('-translate-x-full');
-          document.getElementById('sidebar-backdrop').classList.add('hidden');
+          setSidebarOpen(false);
         }
       }
+
+      window.addEventListener('resize', () => {
+        const backdrop = document.getElementById('sidebar-backdrop');
+        if (state.sidebarOpen && window.innerWidth < 768) {
+          backdrop.classList.remove('hidden');
+        } else {
+          backdrop.classList.add('hidden');
+        }
+        updateToolbarLayout();
+      });
 
       // =========================================================================
       // 4. LOCALSTORAGE PERSISTENCE
@@ -1956,7 +1996,8 @@ And praise You again and [F#]again
         while (logBox.children.length > 25) {
           logBox.removeChild(logBox.lastChild);
         }
-        document.getElementById('pedal-last-signal').textContent = msg;
+        const signalEl = document.getElementById('pedal-last-signal');
+        if (signalEl) signalEl.textContent = msg;
       }
 
       function handleIncomingMidiMessage(event) {
@@ -2336,6 +2377,7 @@ And praise You again and [F#]again
         if (state.stageMode) {
           navbar.classList.add('hidden');
           sidebar.classList.add('hidden');
+          sidebar.classList.remove('flex');
           backdrop.classList.add('hidden');
           ribbon.classList.add('hidden');
           hud.classList.remove('hidden');
@@ -2346,9 +2388,9 @@ And praise You again and [F#]again
           showToast('LIVE STAGE MODE — Song Map & Pedals Ready', 'cyan');
         } else {
           navbar.classList.remove('hidden');
-          sidebar.classList.remove('hidden');
           ribbon.classList.remove('hidden');
           hud.classList.add('hidden');
+          setSidebarOpen(state.sidebarOpen);
           if (document.fullscreenElement && document.exitFullscreen) {
             document.exitFullscreen().catch(() => {});
           }
@@ -2423,23 +2465,10 @@ And praise You again and [F#]again
       // =========================================================================
       function bindEvents() {
         document.getElementById('toggle-sidebar-btn').addEventListener('click', () => {
-          const sb = document.getElementById('left-sidebar');
-          const backdrop = document.getElementById('sidebar-backdrop');
-          if (window.innerWidth < 768) {
-            const isClosed = sb.classList.contains('-translate-x-full');
-            if (isClosed) {
-              sb.classList.remove('-translate-x-full');
-              backdrop.classList.remove('hidden');
-            } else {
-              sb.classList.add('-translate-x-full');
-              backdrop.classList.add('hidden');
-            }
-          } else {
-            sb.classList.toggle('hidden');
-          }
+          setSidebarOpen(!state.sidebarOpen);
         });
 
-        document.getElementById('sidebar-backdrop').addEventListener('click', closeMobileSidebar);
+        document.getElementById('sidebar-backdrop').addEventListener('click', () => setSidebarOpen(false));
 
         document.getElementById('tab-songs-btn').addEventListener('click', () => {
           document.getElementById('sidebar-songs-view').classList.remove('hidden');
@@ -2778,6 +2807,7 @@ And praise You again and [F#]again
       // 13. BOOTSTRAP APPLICATION
       // =========================================================================
       loadState();
+      setSidebarOpen(false);
       bindEvents();
       renderAll();
       initWebMIDI();
