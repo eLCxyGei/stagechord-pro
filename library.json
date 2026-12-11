@@ -1,7 +1,51 @@
 {
   "version": 1,
-  "exportedAt": 1796959397543,
+  "exportedAt": 1796963304645,
   "songs": [
+    {
+      "id": "song-1",
+      "title": "Amazing Grace (My Chains Are Gone)",
+      "artist": "John Newton / Chris Tomlin",
+      "key": "G",
+      "bpm": 72,
+      "timeSignature": "4/4",
+      "notes": "Start acoustic only on Verse 1. Full band enters on Chorus 1.",
+      "content": "{Intro}\n[G]  |  [C/G]  |  [G]  |  [D/F#]\n\n{Verse 1}\nA[G]mazing grace how [C/G]sweet the [G]sound\nThat [G]saved a wretch like [D/F#]me\nI [G]once was lost, but [C/G]now I'm [G]found\nWas [Em]blind, but [D]now I [G]see\n\n{Verse 2}\n'Twas [G]grace that taught my [C/G]heart to [G]fear\nAnd [G]grace my fears re[D/F#]lieved\nHow [G]precious did that [C/G]grace ap[G]pear\nThe [Em]hour I [D]first be[G]lieved\n\n{Chorus}\nMy chains are [C]gone, I've been set [G/B]free\nMy God, my [C]Savior has ransomed [G/B]me\nAnd like a [C]flood His mercy [G/B]reigns\nUnending [Am7]love, [D7]amazing [G]grace\n\n{Outro}\n[C/G]  |  [G]  |  [D/F#]  |  [G]",
+      "updatedAt": 1
+    },
+    {
+      "id": "song-2",
+      "title": "Goodness of God",
+      "artist": "Bethel Music / Jenn Johnson",
+      "key": "Ab",
+      "bpm": 63,
+      "timeSignature": "4/4",
+      "notes": "Warm Rhodes keys intro. Build dynamics steadily into Bridge.",
+      "content": "{Intro}\n[Ab]  |  [Db]  |  [Ab]  |  [Eb/G]\n\n{Verse 1}\nI love You, [Ab]Lord, oh Your [Db]mercy never [Ab]fails me\nAll my [Eb/G]days, I've been [Fm7]held in Your [Db]hands\nFrom the moment that I [Fm7]wake up until I [Db]lay my head\nOh I will [Ab/Eb]sing of the [Eb]goodness of [Ab]God\n\n{Chorus}\nAnd all my [Db]life You have been [Ab]faithful\nAnd all my [Db]life You have been [Ab]so, so [Eb]good\nWith every [Db]breath that I am [Ab]able [Eb/G] [Fm7]\nOh I will [Db]sing of the [Eb]goodness of [Ab]God\n\n{Bridge}\n[Ab/C]Your goodness is [Db]running after, it's [Eb]running after [Ab]me\n[Ab/C]Your goodness is [Db]running after, it's [Eb]running after [Ab]me\nWith my [Ab/C]life laid down, I'm sur[Db]rendered now, I [Eb]give You every[Fm7]thing\n[Ab/C]Your goodness is [Db]running after, it's [Eb]running after [Ab]me\n\n{Tag}\nOh I will [Db]sing of the [Eb]goodness of [Ab]God",
+      "updatedAt": 1
+    },
+    {
+      "id": "song-3",
+      "title": "Way Maker",
+      "artist": "Sinach / Leeland",
+      "key": "E",
+      "bpm": 68,
+      "timeSignature": "4/4",
+      "notes": "4-chord loop: A - E - B - C#m throughout. Watch MD cue for Bridge build.",
+      "content": "{Intro}\n[A]  |  [E]  |  [B]  |  [C#m]\n\n{Verse 1}\n[A]You are here, [E]moving in our midst\n[B]I worship You, [C#m]I worship You\n[A]You are here, [E]working in this place\n[B]I worship You, [C#m]I worship You\n\n{Pre-Chorus}\nYou are [A]Way maker, miracle worker, [E]promise keeper\nLight in the darkness, [B]my God, that is who You [C#m]are\n\n{Chorus}\n[A]Way maker, miracle worker, [E]promise keeper\nLight in the darkness, [B]my God, that is who You [C#m]are\n\n{Instrumental}\n[A]  |  [E]  |  [B]  |  [C#m]\n\n{Bridge}\n[A]Even when I don't see it, You're working\n[E]Even when I don't feel it, You're working\n[B]You never stop, You never stop working\n[C#m]You never stop, You never stop working",
+      "updatedAt": 1
+    },
+    {
+      "id": "song-4",
+      "title": "Gratitude",
+      "artist": "Brandon Lake",
+      "key": "B",
+      "bpm": 78,
+      "timeSignature": "6/8",
+      "notes": "Acoustic pulse on Verse 1. Big tom groove on Chorus 2.",
+      "content": "{Intro}\n[B]  |  [G#m7]  |  [F#]  |  [E2]\n\n{Verse 1}\nAll my [B]words fall short\nI got [G#m7]nothing new\nHow could [F#]I express\nAll my [E2]gratitude\n\n{Pre-Chorus}\nI could [B]sing these songs\nAs I [G#m7]often do\nBut every [F#]song must end\nAnd You [E2]never do\n\n{Chorus}\nSo I throw up my [B]hands\nAnd praise You again and [F#]again\n'Cause all that I [G#m7]have is a\n[F#]Halle[E2]lujah, hallelujah\n\n{Bridge}\n[B]Come on my soul, oh don't you get shy on Me\n[F#]Lift up your song, 'cause you've got a lion inside of those lungs\n[G#m7]Get up and praise the [E2]Lord",
+      "updatedAt": 1
+    },
     {
       "id": "song-1796959287699",
       "title": "You are Good",
@@ -132,50 +176,6 @@
       "timeSignature": "4/4",
       "notes": "",
       "content": "{Intro}\n[D] [E] \n[D] [F#m] \n\n{Verse 1}\nSa ga[D]bi, ako'y pa[E]natag\n'Pagkat hin[D]di nag-ii[F#m]sa\nSasambi[D]tin ang 'yong pa[E]ngalang\nMakapangya[F#m]rihan [A/C#]     [D]\n\n\n{Verse 2}\nHawak [D]mo ang aking [E]buhay\nSa 'yo la[D]mang iaa[F#m]lay\nSasamba[D]hin ang 'yong pa[E]ngalang\nMakapangya[F#m]rihan [A/C#]     [D]\n\n\n{Pre-Chorus}\nAko'y hin[E]di mangangamba, \nSa di[D]lim makikita\nAng li[E]wanag ng pa[F#m]nga - [A/C#]ko   [D]mo\n\n\n{Chorus}\n[A]Papurihan [D]ka,\nDa[F#m]kila at wa[E]lang katulad\n[A]Aawitan [D]ka, \nIkaw [F#m]lamang ang si[E]nasamba\n[A/C#] Sa yakap [D]mo \n[F#m]Tunay ang ka[E]payapaan\n\n\n[E] [A/C#] [D]\n\n\n{Verse 2}\nHawak [D]mo ang aking [E]buhay\nSa 'yo la[D]mang iaa[F#m]lay\nSasamba[D]hin ang 'yong pa[E]ngalang\nMakapangya[F#m]rihan  [A/C#]     [D]\n\n\n{Pre-Chorus}\nKata[E]patan mo'y lubos, hinding-hin[D]di mauubos\nNo[E]on, ngayon, at [F#m]kai - [A/C#]lan -[D] man\n\n\n{Chorus}\n[A]Papurihan [D]ka,\nDa[F#m]kila at wa[E]lang katulad\n[A]Aawitan [D]ka, \nIkaw [F#m]lamang ang si[E]nasamba\n[A/C#] Sa yakap [D]mo \n[F#m]Tunay ang ka[E]payapaan\n\n\n{Instrumental}\n[E] [F#m] [A/C#] [D] [A] \n[E] [F#m] [A/C#] [D] [E/G#] \n\n\nBridge: [2X]\n[E]Paghihi[F#m]rap ay ma[A/C#]pa - [D]pawi [A]\n[E] Pag-I[F#m]big mo'y ma[A/C#]nana - [D]ig  [F#m]    [E/G#]\n\n\n{Chorus}\n[A]Papurihan [D]ka,\nDa[F#m]kila at wa[E]lang katulad\n[A]Aawitan [D]ka, \nIkaw [F#m]lamang ang si[E]nasamba\n \n[A]Papurihan [D]ka,\nDa[F#m]kila at wa[E]lang katulad\n[A]Aawitan [D]ka, \nIkaw [F#m]lamang ang si[E]nasamba\n[A/C#] Sa yakap [D]mo \n[F#m]Tunay ang ka[E]payapaan\n\n\n[E] [F#m] [A/C#] [D] [A]\n[E] [F#m] [A/C#] [D] [F#m] [E/G#] \n[A/C#] [D]",
-      "updatedAt": 1
-    },
-    {
-      "id": "song-1",
-      "title": "Amazing Grace (My Chains Are Gone)",
-      "artist": "John Newton / Chris Tomlin",
-      "key": "G",
-      "bpm": 72,
-      "timeSignature": "4/4",
-      "notes": "Start acoustic only on Verse 1. Full band enters on Chorus 1.",
-      "content": "{Intro}\n[G]  |  [C/G]  |  [G]  |  [D/F#]\n\n{Verse 1}\nA[G]mazing grace how [C/G]sweet the [G]sound\nThat [G]saved a wretch like [D/F#]me\nI [G]once was lost, but [C/G]now I'm [G]found\nWas [Em]blind, but [D]now I [G]see\n\n{Verse 2}\n'Twas [G]grace that taught my [C/G]heart to [G]fear\nAnd [G]grace my fears re[D/F#]lieved\nHow [G]precious did that [C/G]grace ap[G]pear\nThe [Em]hour I [D]first be[G]lieved\n\n{Chorus}\nMy chains are [C]gone, I've been set [G/B]free\nMy God, my [C]Savior has ransomed [G/B]me\nAnd like a [C]flood His mercy [G/B]reigns\nUnending [Am7]love, [D7]amazing [G]grace\n\n{Outro}\n[C/G]  |  [G]  |  [D/F#]  |  [G]",
-      "updatedAt": 1
-    },
-    {
-      "id": "song-2",
-      "title": "Goodness of God",
-      "artist": "Bethel Music / Jenn Johnson",
-      "key": "Ab",
-      "bpm": 63,
-      "timeSignature": "4/4",
-      "notes": "Warm Rhodes keys intro. Build dynamics steadily into Bridge.",
-      "content": "{Intro}\n[Ab]  |  [Db]  |  [Ab]  |  [Eb/G]\n\n{Verse 1}\nI love You, [Ab]Lord, oh Your [Db]mercy never [Ab]fails me\nAll my [Eb/G]days, I've been [Fm7]held in Your [Db]hands\nFrom the moment that I [Fm7]wake up until I [Db]lay my head\nOh I will [Ab/Eb]sing of the [Eb]goodness of [Ab]God\n\n{Chorus}\nAnd all my [Db]life You have been [Ab]faithful\nAnd all my [Db]life You have been [Ab]so, so [Eb]good\nWith every [Db]breath that I am [Ab]able [Eb/G] [Fm7]\nOh I will [Db]sing of the [Eb]goodness of [Ab]God\n\n{Bridge}\n[Ab/C]Your goodness is [Db]running after, it's [Eb]running after [Ab]me\n[Ab/C]Your goodness is [Db]running after, it's [Eb]running after [Ab]me\nWith my [Ab/C]life laid down, I'm sur[Db]rendered now, I [Eb]give You every[Fm7]thing\n[Ab/C]Your goodness is [Db]running after, it's [Eb]running after [Ab]me\n\n{Tag}\nOh I will [Db]sing of the [Eb]goodness of [Ab]God",
-      "updatedAt": 1
-    },
-    {
-      "id": "song-3",
-      "title": "Way Maker",
-      "artist": "Sinach / Leeland",
-      "key": "E",
-      "bpm": 68,
-      "timeSignature": "4/4",
-      "notes": "4-chord loop: A - E - B - C#m throughout. Watch MD cue for Bridge build.",
-      "content": "{Intro}\n[A]  |  [E]  |  [B]  |  [C#m]\n\n{Verse 1}\n[A]You are here, [E]moving in our midst\n[B]I worship You, [C#m]I worship You\n[A]You are here, [E]working in this place\n[B]I worship You, [C#m]I worship You\n\n{Pre-Chorus}\nYou are [A]Way maker, miracle worker, [E]promise keeper\nLight in the darkness, [B]my God, that is who You [C#m]are\n\n{Chorus}\n[A]Way maker, miracle worker, [E]promise keeper\nLight in the darkness, [B]my God, that is who You [C#m]are\n\n{Instrumental}\n[A]  |  [E]  |  [B]  |  [C#m]\n\n{Bridge}\n[A]Even when I don't see it, You're working\n[E]Even when I don't feel it, You're working\n[B]You never stop, You never stop working\n[C#m]You never stop, You never stop working",
-      "updatedAt": 1
-    },
-    {
-      "id": "song-4",
-      "title": "Gratitude",
-      "artist": "Brandon Lake",
-      "key": "B",
-      "bpm": 78,
-      "timeSignature": "6/8",
-      "notes": "Acoustic pulse on Verse 1. Big tom groove on Chorus 2.",
-      "content": "{Intro}\n[B]  |  [G#m7]  |  [F#]  |  [E2]\n\n{Verse 1}\nAll my [B]words fall short\nI got [G#m7]nothing new\nHow could [F#]I express\nAll my [E2]gratitude\n\n{Pre-Chorus}\nI could [B]sing these songs\nAs I [G#m7]often do\nBut every [F#]song must end\nAnd You [E2]never do\n\n{Chorus}\nSo I throw up my [B]hands\nAnd praise You again and [F#]again\n'Cause all that I [G#m7]have is a\n[F#]Halle[E2]lujah, hallelujah\n\n{Bridge}\n[B]Come on my soul, oh don't you get shy on Me\n[F#]Lift up your song, 'cause you've got a lion inside of those lungs\n[G#m7]Get up and praise the [E2]Lord",
       "updatedAt": 1
     },
     {
@@ -311,15 +311,5 @@
       "updatedAt": 1
     }
   ],
-  "playlists": [
-    {
-      "id": "pl-1",
-      "name": "Sunday Morning Setlist",
-      "songIds": [
-        "song-4",
-        "song-2",
-        "song-3"
-      ]
-    }
-  ]
+  "playlists": []
 }
