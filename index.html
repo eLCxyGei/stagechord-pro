@@ -332,14 +332,6 @@
           <!-- Populated dynamically -->
         </div>
       </div>
-
-      <!-- Clean Single Settings & Admin Footer Trigger -->
-      <div class="p-3 border-t border-[#2F3540] bg-[#16191E]/60">
-        <button id="sidebar-open-settings-btn" class="w-full py-2.5 px-3 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-[#F8FAFC] hover:text-[#00AEEF] font-bold text-xs flex items-center justify-center gap-2 transition">
-          <i data-lucide="settings" class="w-3.5 h-3.5 text-[#00AEEF]"></i>
-          <span>Settings, Backup &amp; Sync</span>
-        </button>
-      </div>
     </aside>
 
     <!-- CENTER STAGE WORKSPACE -->
@@ -3856,8 +3848,7 @@ You laid [Bb]down Your life, that I would [Eb]be set free
             notes: s.notes,
             content: s.content,
             updatedAt: s.updatedAt || 1
-          })),
-          playlists: state.playlists
+          }))
         };
       }
 
@@ -3883,17 +3874,13 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         a.download = 'library.json';
         a.click();
         URL.revokeObjectURL(url);
-        showToast('Downloaded library.json — upload to your GitHub root!', 'cyan');
       }
 
       async function syncMasterLibrary(silent = true) {
         try {
           const url = `${state.syncConfig.remoteUrl || './library.json'}?t=${Date.now()}`;
           const res = await fetch(url, { cache: 'no-store' });
-          if (!res.ok) {
-            if (!silent) showToast('No library.json found on server yet.', 'amber');
-            return;
-          }
+          if (!res.ok) return;
           const remote = await res.json();
           if (!remote || !Array.isArray(remote.songs)) return;
 
@@ -3901,6 +3888,7 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           let added = 0;
           let updated = 0;
 
+          // Update songs only — local playlists/setlists remain untouched
           remote.songs.forEach((rSong) => {
             if (!rSong || !rSong.title) return;
             const localIdx = state.songs.findIndex(
@@ -3937,37 +3925,25 @@ You laid [Bb]down Your life, that I would [Eb]be set free
             }
           });
 
-          if (Array.isArray(remote.playlists) && remote.playlists.length) {
-            remote.playlists.forEach((rPl) => {
-              if (!state.playlists.some((p) => p.id === rPl.id || p.name === rPl.name)) {
-                state.playlists.push(rPl);
-              }
-            });
-          }
-
           state.syncConfig.lastSyncAt = Date.now();
           saveState();
           renderSyncTabUI();
           updateResetKeyButtonVisibility();
+          renderAll();
 
-          if (added > 0 || updated > 0) {
-            const totalLoaded = added + updated;
-            renderAll();
-            showToast(`Loaded (${totalLoaded}) ${totalLoaded === 1 ? 'song' : 'songs'}`, 'cyan', true);
+          const totalLoaded = added + updated;
+          if (totalLoaded > 0) {
+            showToast(`Loaded (${totalLoaded}) song(s)`, 'cyan', true);
           }
         } catch (_) {
-          // Run silently from fast local stage cache when offline
+          // Offline — continue running seamlessly from local cache
         }
       }
 
       async function pushMasterLibraryToGitHub() {
-        const repo = (document.getElementById('sync-github-repo').value || state.syncConfig.githubRepo || '').trim();
-        const token = (document.getElementById('sync-github-token').value || state.syncConfig.githubToken || '').trim();
-
-        if (!repo || !token) {
-          showToast('Admin Only: Enter GitHub Repo and Token first.', 'amber');
-          return;
-        }
+        const repo = (document.getElementById('sync-github-repo')?.value || state.syncConfig.githubRepo || '').trim();
+        const token = (document.getElementById('sync-github-token')?.value || state.syncConfig.githubToken || '').trim();
+        if (!repo || !token) return;
 
         state.syncConfig.githubRepo = repo;
         state.syncConfig.githubToken = token;
@@ -3975,7 +3951,6 @@ You laid [Bb]down Your life, that I would [Eb]be set free
 
         const apiUrl = `https://api.github.com/repos/${repo}/contents/library.json`;
         try {
-          showToast('Publishing official Master DB to GitHub...', 'cyan');
           let sha = null;
           const getRes = await fetch(apiUrl, {
             headers: {
@@ -4021,100 +3996,381 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           saveState();
           renderSyncTabUI();
           updateResetKeyButtonVisibility();
-          showToast(`Published ${state.songs.length} official charts to ${repo}!`, 'cyan');
         } catch (err) {
           console.error('GitHub Sync Error:', err);
-          showToast(`Publish failed: ${err.message}`, 'rose');
         }
       }
 
-      // =========================================================================
-      // 13. EVENT LISTENERS WIRING
-      // =========================================================================
-      function bindEvents() {
-        const mainStageArea = document.getElementById('stage-main-area');
-        if (mainStageArea && window.ResizeObserver) {
-          const ro = new ResizeObserver(() => updateToolbarLayout());
-          ro.observe(mainStageArea);
+      function updatePreferencesUI() {
+        const themeBtn = document.getElementById('pref-sheet-theme-btn');
+        const colBtn = document.getElementById('pref-col-layout-btn');
+        const nnsBtn = document.getElementById('pref-nns-mode-btn');
+        const statsEl = document.getElementById('pref-library-stats');
+
+        if (themeBtn) themeBtn.textContent = state.chartTheme === 'dark' ? 'Stage Dark Sheet' : 'White Sheet';
+        if (colBtn) colBtn.textContent = state.columns === 2 ? '2 Columns' : '1 Column';
+        if (nnsBtn) {
+          nnsBtn.textContent = state.nashvilleMode ? 'On (1 - 4 - 5)' : 'Off';
+          nnsBtn.className = state.nashvilleMode
+            ? 'px-3.5 py-2 rounded-xl bg-[#00AEEF]/20 border border-[#00AEEF]/50 text-xs font-bold text-[#00AEEF] transition'
+            : 'px-3.5 py-2 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-xs font-bold text-[#94A3B8] transition';
         }
+        if (statsEl) {
+          statsEl.textContent = `${state.songs.length} Songs • ${state.playlists.length} Setlists`;
+        }
+      }
 
-        document.getElementById('toggle-sidebar-btn').addEventListener('click', () => {
-          setSidebarOpen(!state.sidebarOpen);
-        });
-        document.getElementById('sidebar-backdrop').addEventListener('click', () => {
-          setSidebarOpen(false);
+      function openSettingsModal(initialTab = 'sync') {
+        const modal = document.getElementById('settings-admin-modal');
+        if (!modal) return;
+
+        const tabs = [
+          { key: 'sync', btnId: 'settings-tab-sync-btn', viewId: 'settings-sync-view' },
+          { key: 'backup', btnId: 'settings-tab-backup-btn', viewId: 'settings-backup-view' },
+          { key: 'prefs', btnId: 'settings-tab-prefs-btn', viewId: 'settings-prefs-view' }
+        ];
+
+        tabs.forEach((t) => {
+          const btn = document.getElementById(t.btnId);
+          const view = document.getElementById(t.viewId);
+          const isActive = t.key === initialTab;
+          if (view) view.classList.toggle('hidden', !isActive);
+          if (btn) {
+            btn.className = isActive
+              ? 'px-3.5 py-2 rounded-t-xl text-xs font-extrabold bg-[#1E2229] text-[#00AEEF] border-t border-x border-[#2F3540] flex items-center gap-1.5 shrink-0'
+              : 'px-3.5 py-2 rounded-t-xl text-xs font-bold text-[#94A3B8] hover:text-white flex items-center gap-1.5 shrink-0';
+          }
         });
 
-        document.getElementById('tab-songs-btn').addEventListener('click', () => {
-          document.getElementById('sidebar-songs-view').classList.remove('hidden');
-          document.getElementById('sidebar-playlists-view').classList.add('hidden');
-          document.getElementById('tab-songs-btn').className = 'py-2 px-3 rounded-lg text-xs font-bold bg-[#00AEEF] text-white transition flex items-center justify-center gap-1.5';
-          document.getElementById('tab-playlists-btn').className = 'py-2 px-3 rounded-lg text-xs font-bold text-[#94A3B8] hover:text-white transition flex items-center justify-center gap-1.5';
+        renderSyncTabUI();
+        updatePreferencesUI();
+        modal.classList.remove('hidden');
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function bindEvents() {
+        const on = (id, event, handler) => {
+          const el = document.getElementById(id);
+          if (el) el.addEventListener(event, handler);
+        };
+
+        // Sidebar Toggle & Backdrop
+        on('toggle-sidebar-btn', 'click', () => setSidebarOpen(!state.sidebarOpen));
+        on('sidebar-backdrop', 'click', () => setSidebarOpen(false));
+
+        // Sidebar Tabs: Songs vs Setlists
+        on('tab-songs-btn', 'click', () => {
+          document.getElementById('sidebar-songs-view')?.classList.remove('hidden');
+          document.getElementById('sidebar-playlists-view')?.classList.add('hidden');
+          const sBtn = document.getElementById('tab-songs-btn');
+          const pBtn = document.getElementById('tab-playlists-btn');
+          if (sBtn) sBtn.className = 'py-2 px-3 rounded-lg text-xs font-bold bg-[#00AEEF] text-white transition flex items-center justify-center gap-1.5';
+          if (pBtn) pBtn.className = 'py-2 px-3 rounded-lg text-xs font-bold text-[#94A3B8] hover:text-white transition flex items-center justify-center gap-1.5';
         });
 
-        document.getElementById('tab-playlists-btn').addEventListener('click', () => {
-          document.getElementById('sidebar-playlists-view').classList.remove('hidden');
-          document.getElementById('sidebar-songs-view').classList.add('hidden');
-          document.getElementById('tab-playlists-btn').className = 'py-2 px-3 rounded-lg text-xs font-bold bg-[#00AEEF] text-white transition flex items-center justify-center gap-1.5';
-          document.getElementById('tab-songs-btn').className = 'py-2 px-3 rounded-lg text-xs font-bold text-[#94A3B8] hover:text-white transition flex items-center justify-center gap-1.5';
+        on('tab-playlists-btn', 'click', () => {
+          document.getElementById('sidebar-playlists-view')?.classList.remove('hidden');
+          document.getElementById('sidebar-songs-view')?.classList.add('hidden');
+          const pBtn = document.getElementById('tab-playlists-btn');
+          const sBtn = document.getElementById('tab-songs-btn');
+          if (pBtn) pBtn.className = 'py-2 px-3 rounded-lg text-xs font-bold bg-[#00AEEF] text-white transition flex items-center justify-center gap-1.5';
+          if (sBtn) sBtn.className = 'py-2 px-3 rounded-lg text-xs font-bold text-[#94A3B8] hover:text-white transition flex items-center justify-center gap-1.5';
         });
 
-        document.getElementById('song-search-input').addEventListener('input', () => {
-          renderSidebarSongs();
+        // Search & New Chart
+        on('song-search-input', 'input', renderSidebarSongs);
+        on('new-song-btn', 'click', () => openSongEditor(null));
+
+        // Musician Song Catalog & Smart Paste Modal
+        on('open-song-db-btn', 'click', () => {
+          document.getElementById('song-database-modal')?.classList.remove('hidden');
+          document.getElementById('db-catalog-view')?.classList.remove('hidden');
+          document.getElementById('db-paste-view')?.classList.add('hidden');
+          renderMasterCatalogItems();
           if (window.lucide) window.lucide.createIcons();
         });
 
-        document.getElementById('create-playlist-btn').addEventListener('click', () => {
-          const input = document.getElementById('new-playlist-name');
-          const name = input.value.trim();
-          if (!name) return;
-          const newPl = { id: 'pl-' + Date.now(), name, songIds: [state.activeSongId] };
-          state.playlists.push(newPl);
-          state.activePlaylistId = newPl.id;
-          input.value = '';
-          saveState();
-          renderAll();
-          showToast(`Created setlist "${name}"`, 'cyan');
+        on('close-song-db-btn', 'click', () => {
+          document.getElementById('song-database-modal')?.classList.add('hidden');
         });
 
-        document.getElementById('use-all-songs-btn').addEventListener('click', () => {
+        on('db-tab-catalog-btn', 'click', () => {
+          document.getElementById('db-catalog-view')?.classList.remove('hidden');
+          document.getElementById('db-paste-view')?.classList.add('hidden');
+          const cBtn = document.getElementById('db-tab-catalog-btn');
+          const pBtn = document.getElementById('db-tab-paste-btn');
+          if (cBtn) cBtn.className = 'px-3.5 py-2 rounded-t-xl text-xs font-extrabold bg-[#1E2229] text-[#00AEEF] border-t border-x border-[#2F3540] flex items-center gap-1.5 shrink-0';
+          if (pBtn) pBtn.className = 'px-3.5 py-2 rounded-t-xl text-xs font-bold text-[#94A3B8] hover:text-white flex items-center gap-1.5 shrink-0';
+          renderMasterCatalogItems();
+        });
+
+        on('db-tab-paste-btn', 'click', () => {
+          document.getElementById('db-paste-view')?.classList.remove('hidden');
+          document.getElementById('db-catalog-view')?.classList.add('hidden');
+          const pBtn = document.getElementById('db-tab-paste-btn');
+          const cBtn = document.getElementById('db-tab-catalog-btn');
+          if (pBtn) pBtn.className = 'px-3.5 py-2 rounded-t-xl text-xs font-extrabold bg-[#1E2229] text-[#00AEEF] border-t border-x border-[#2F3540] flex items-center gap-1.5 shrink-0';
+          if (cBtn) cBtn.className = 'px-3.5 py-2 rounded-t-xl text-xs font-bold text-[#94A3B8] hover:text-white flex items-center gap-1.5 shrink-0';
+        });
+
+        on('db-search-input', 'input', renderMasterCatalogItems);
+        on('db-filter-select', 'change', renderMasterCatalogItems);
+
+        on('db-add-all-btn', 'click', () => {
+          const catalog = getMergedMasterCatalog();
+          let addedCount = 0;
+          catalog.forEach((m) => {
+            const exists = state.songs.some((s) => s.title.toLowerCase().trim() === m.title.toLowerCase().trim());
+            if (!exists) {
+              state.songs.push({
+                id: 'song-' + Date.now() + '-' + Math.floor(Math.random() * 10000),
+                title: m.title,
+                artist: m.artist || '',
+                key: m.key || 'G',
+                bpm: m.bpm || 72,
+                timeSignature: m.timeSignature || '4/4',
+                notes: m.notes || '',
+                content: m.content,
+                masterBackup: { key: m.key || 'G', content: m.content },
+                localOverride: false,
+                updatedAt: Date.now()
+              });
+              addedCount++;
+            }
+          });
+          if (addedCount > 0) {
+            saveState();
+            renderAll();
+            renderMasterCatalogItems();
+            showToast(`Loaded (${addedCount}) song(s)`, 'cyan', true);
+          }
+        });
+
+        on('smart-paste-save-btn', 'click', () => {
+          const title = (document.getElementById('paste-song-title')?.value || '').trim();
+          const raw = (document.getElementById('paste-raw-content')?.value || '').trim();
+          if (!title || !raw) return;
+
+          const formatted = autoFormatSmartPaste(raw);
+          const newSong = {
+            id: 'song-' + Date.now(),
+            title,
+            artist: (document.getElementById('paste-song-artist')?.value || '').trim(),
+            key: (document.getElementById('paste-song-key')?.value || 'G').trim() || 'G',
+            bpm: Number(document.getElementById('paste-song-bpm')?.value) || 72,
+            timeSignature: '4/4',
+            notes: '',
+            content: formatted,
+            updatedAt: Date.now()
+          };
+          state.songs.unshift(newSong);
+          state.activeSongId = newSong.id;
+          state.transpose = 0;
+          saveState();
+          renderAll();
+          document.getElementById('song-database-modal')?.classList.add('hidden');
+          document.getElementById('paste-song-title').value = '';
+          document.getElementById('paste-raw-content').value = '';
+          showToast(`Loaded (1) song: "${newSong.title}"`, 'cyan', true);
+        });
+
+        // Setlists / Playlists
+        const handleCreatePlaylist = () => {
+          const input = document.getElementById('new-playlist-name');
+          const name = (input?.value || '').trim();
+          if (!name) return;
+          const pl = { id: 'pl-' + Date.now(), name, songIds: [] };
+          state.playlists.push(pl);
+          state.activePlaylistId = pl.id;
+          if (input) input.value = '';
+          saveState();
+          renderAll();
+        };
+        on('create-playlist-btn', 'click', handleCreatePlaylist);
+        on('new-playlist-name', 'keydown', (e) => {
+          if (e.key === 'Enter') handleCreatePlaylist();
+        });
+
+        on('use-all-songs-btn', 'click', () => {
           state.activePlaylistId = null;
           saveState();
           renderAll();
-          showToast('Playing from All Songs Library', 'cyan');
         });
 
-        document.getElementById('prev-song-top-btn').addEventListener('click', () => stepSong(-1));
-        document.getElementById('next-song-top-btn').addEventListener('click', () => stepSong(1));
-        document.getElementById('stage-next-btn').addEventListener('click', () => stepSong(1));
+        on('copy-setlist-text-btn', 'click', copyActiveSetlistToClipboard);
 
-        document.getElementById('transpose-down-btn').addEventListener('click', () => changeTranspose(-1));
-        document.getElementById('transpose-up-btn').addEventListener('click', () => changeTranspose(1));
-        document.getElementById('enharmonic-toggle-btn').addEventListener('click', () => {
+        // Top Header Prev / Next Song
+        on('prev-song-top-btn', 'click', () => stepSong(-1));
+        on('next-song-top-btn', 'click', () => stepSong(1));
+
+        // MIDI & M-VAVE Modal
+        on('open-midi-modal-btn', 'click', () => {
+          renderMidiMappingTable();
+          document.getElementById('midi-config-modal')?.classList.remove('hidden');
+          if (window.lucide) window.lucide.createIcons();
+        });
+        on('close-midi-modal-btn', 'click', () => document.getElementById('midi-config-modal')?.classList.add('hidden'));
+        on('done-midi-modal-btn', 'click', () => document.getElementById('midi-config-modal')?.classList.add('hidden'));
+        on('confirm-hid-connected-btn', 'click', () => setHidConnectedStatus('BT Keyboard B'));
+        on('connect-ble-midi-btn', 'click', connectBluetoothMIDI);
+        on('refresh-midi-btn', 'click', initWebMIDI);
+        on('clear-midi-log-btn', 'click', () => {
+          const logBox = document.getElementById('midi-live-log');
+          if (logBox) logBox.innerHTML = '<div class="text-[#94A3B8]">Waiting for MIDI message or pedal press...</div>';
+        });
+
+        on('preset-mvave-pc-btn', 'click', () => {
+          ['A', 'B', 'C', 'D'].forEach((sw, idx) => {
+            const b = state.midiBindings.find((item) => item.id === sw);
+            if (b) { b.type = 'pc'; b.number = idx; }
+          });
+          saveState();
+          renderMidiMappingTable();
+        });
+
+        on('preset-mvave-cc-btn', 'click', () => {
+          ['A', 'B', 'C', 'D'].forEach((sw, idx) => {
+            const b = state.midiBindings.find((item) => item.id === sw);
+            if (b) { b.type = 'cc'; b.number = 20 + idx; }
+          });
+          saveState();
+          renderMidiMappingTable();
+        });
+
+        on('preset-mvave-hid-btn', 'click', () => {
+          const keys = ['PageDown', 'PageUp', 'ArrowLeft', 'ArrowRight'];
+          ['A', 'B', 'C', 'D'].forEach((sw, idx) => {
+            const b = state.midiBindings.find((item) => item.id === sw);
+            if (b) b.keyCode = keys[idx];
+          });
+          saveState();
+          renderMidiMappingTable();
+        });
+
+        // Virtual Pedalboard Buttons
+        document.querySelectorAll('.virtual-pedal-btn').forEach((btn) => {
+          btn.addEventListener('click', () => triggerPedalSwitch(btn.dataset.pedal));
+        });
+
+        // Sheet Theme Toggle (Top Header & Live Stage HUD)
+        const toggleSheetTheme = () => {
+          state.chartTheme = state.chartTheme === 'dark' ? 'light' : 'dark';
+          saveState();
+          renderAll();
+          updatePreferencesUI();
+        };
+        on('theme-toggle-btn', 'click', toggleSheetTheme);
+        on('stage-theme-quick-btn', 'click', toggleSheetTheme);
+
+        // Settings, Backup & Band Sync Modal
+        on('open-settings-modal-btn', 'click', () => openSettingsModal('sync'));
+        on('close-settings-modal-btn', 'click', () => document.getElementById('settings-admin-modal')?.classList.add('hidden'));
+        on('done-settings-modal-btn', 'click', () => document.getElementById('settings-admin-modal')?.classList.add('hidden'));
+        on('settings-tab-sync-btn', 'click', () => openSettingsModal('sync'));
+        on('settings-tab-backup-btn', 'click', () => openSettingsModal('backup'));
+        on('settings-tab-prefs-btn', 'click', () => openSettingsModal('prefs'));
+
+        on('sync-master-now-btn', 'click', () => syncMasterLibrary(false));
+        on('export-master-library-btn', 'click', exportMasterLibraryFile);
+        on('save-sync-settings-btn', 'click', () => {
+          state.syncConfig.githubRepo = (document.getElementById('sync-github-repo')?.value || '').trim();
+          state.syncConfig.githubToken = (document.getElementById('sync-github-token')?.value || '').trim();
+          saveState();
+          renderSyncTabUI();
+        });
+        on('push-master-github-btn', 'click', pushMasterLibraryToGitHub);
+
+        on('pdf-import-input', 'change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (file) {
+            document.getElementById('settings-admin-modal')?.classList.add('hidden');
+            handlePdfUpload(file);
+            e.target.value = '';
+          }
+        });
+        on('export-setbook-pdf-btn', 'click', exportSetbookPDF);
+
+        on('export-json-btn', 'click', () => {
+          const backup = {
+            exportedAt: new Date().toISOString(),
+            songs: state.songs,
+            playlists: state.playlists,
+            midiBindings: state.midiBindings
+          };
+          const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `StageChord_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+        });
+
+        on('import-json-input', 'change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const parsed = JSON.parse(ev.target.result);
+              if (Array.isArray(parsed.songs) && parsed.songs.length) {
+                state.songs = parsed.songs;
+                state.activeSongId = state.songs[0].id;
+              }
+              if (Array.isArray(parsed.playlists)) state.playlists = parsed.playlists;
+              if (Array.isArray(parsed.midiBindings)) state.midiBindings = parsed.midiBindings;
+              saveState();
+              renderAll();
+              updatePreferencesUI();
+              document.getElementById('settings-admin-modal')?.classList.add('hidden');
+              showToast(`Loaded (${state.songs.length}) song(s)`, 'cyan', true);
+            } catch (_) {
+              // Ignore malformed JSON
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        on('pref-sheet-theme-btn', 'click', toggleSheetTheme);
+        on('pref-col-layout-btn', 'click', () => {
+          state.columns = state.columns === 2 ? 1 : 2;
+          saveState();
+          renderActiveChart();
+          updatePreferencesUI();
+        });
+        on('pref-nns-mode-btn', 'click', () => {
+          state.nashvilleMode = !state.nashvilleMode;
+          saveState();
+          renderActiveChart();
+          updatePreferencesUI();
+        });
+
+        // Live Stage Mode
+        on('enter-stage-mode-btn', 'click', () => toggleStageMode(true));
+        on('exit-stage-mode-btn', 'click', () => toggleStageMode(false));
+        on('stage-next-btn', 'click', () => stepSong(1));
+
+        // Transpose, Enharmonic, Nashville Number System, Capo, Commit Key, Reset Key
+        on('transpose-down-btn', 'click', () => changeTranspose(-1));
+        on('transpose-up-btn', 'click', () => changeTranspose(1));
+        on('enharmonic-toggle-btn', 'click', () => {
           state.preferFlats = !state.preferFlats;
           renderActiveChart();
-          showToast(state.preferFlats ? 'Displaying Flats (♭)' : 'Displaying Sharps (♯)', 'cyan');
         });
-        document.getElementById('nns-toggle-btn').addEventListener('click', () => {
+        on('nns-toggle-btn', 'click', () => {
           state.nashvilleMode = !state.nashvilleMode;
+          saveState();
           renderActiveChart();
-          showToast(
-            state.nashvilleMode ? 'Nashville Number System (1 - 4 - 5) ON' : 'Standard Chord Symbols ON',
-            'cyan'
-          );
         });
-        document.getElementById('capo-select').addEventListener('change', (e) => {
-          state.capo = Number(e.target.value);
+        on('capo-select', 'change', (e) => {
+          state.capo = Number(e.target.value) || 0;
           renderActiveChart();
         });
 
-        // Commit Key (Local Device Override) & Reset to Official Master Key
-        document.getElementById('commit-transpose-btn').addEventListener('click', () => {
+        on('commit-transpose-btn', 'click', () => {
           const song = getActiveSong();
-          if (!song || state.transpose === 0) {
-            showToast('Transpose key first before committing.', 'amber');
-            return;
-          }
+          if (!song || state.transpose === 0) return;
           if (!song.masterBackup) {
             song.masterBackup = { key: song.key, content: song.content };
           }
@@ -4128,10 +4384,9 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           saveState();
           renderAll();
           updateResetKeyButtonVisibility();
-          showToast(`Saved Key (${song.key}) to this device only`, 'cyan');
         });
 
-        document.getElementById('reset-master-key-btn').addEventListener('click', () => {
+        on('reset-master-key-btn', 'click', () => {
           const song = getActiveSong();
           if (!song || !song.masterBackup) return;
           song.key = song.masterBackup.key;
@@ -4141,165 +4396,58 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           saveState();
           renderAll();
           updateResetKeyButtonVisibility();
-          showToast(`Restored Master Key (${song.key})`, 'cyan');
         });
 
-        // Metronome, Tap Tempo, Setlist Share & Chord Diagram Modal
-        document.getElementById('chart-meta-bpm-badge').addEventListener('click', () => toggleMetronome());
-        document.getElementById('stage-hud-bpm').addEventListener('click', () => toggleMetronome());
-        document.getElementById('tap-tempo-btn').addEventListener('click', handleTapTempo);
-        document.getElementById('copy-setlist-text-btn').addEventListener('click', copyActiveSetlistToClipboard);
-
-        document.getElementById('close-chord-diagram-btn').addEventListener('click', () => {
-          document.getElementById('chord-diagram-modal').classList.add('hidden');
-        });
-        document.getElementById('chord-diagram-modal').addEventListener('click', (e) => {
-          if (e.target.id === 'chord-diagram-modal') {
-            document.getElementById('chord-diagram-modal').classList.add('hidden');
-          }
-        });
-
-        // Tablet / Mobile Touch Swipe Gestures for Hands-Free Setlist Navigation
-        let touchStartX = 0;
-        let touchStartY = 0;
-        const chartScroller = document.getElementById('chart-scroll-container');
-        chartScroller.addEventListener('touchstart', (e) => {
-          if (e.touches.length === 1) {
-            touchStartX = e.touches[0].clientX;
-            touchStartY = e.touches[0].clientY;
-          }
-        }, { passive: true });
-        chartScroller.addEventListener('touchend', (e) => {
-          if (e.changedTouches.length === 1) {
-            const dx = e.changedTouches[0].clientX - touchStartX;
-            const dy = e.changedTouches[0].clientY - touchStartY;
-            if (Math.abs(dx) > 85 && Math.abs(dx) > Math.abs(dy) * 1.8) {
-              stepSong(dx < 0 ? 1 : -1);
-            }
-          }
-        }, { passive: true });
-
-        document.getElementById('autoscroll-toggle-btn').addEventListener('click', () => toggleAutoScroll());
-        document.getElementById('autoscroll-speed-slider').addEventListener('input', (e) => {
-          state.scrollSpeed = Number(e.target.value);
-          document.getElementById('autoscroll-speed-val').textContent = `${state.scrollSpeed}x`;
+        // Auto-Scroll, Font Zoom, Columns
+        on('autoscroll-toggle-btn', 'click', () => toggleAutoScroll());
+        on('autoscroll-speed-slider', 'input', (e) => {
+          state.scrollSpeed = Number(e.target.value) || 3;
+          const valEl = document.getElementById('autoscroll-speed-val');
+          if (valEl) valEl.textContent = `${state.scrollSpeed}x`;
           saveState();
         });
 
-        document.getElementById('font-down-btn').addEventListener('click', () => {
+        on('font-down-btn', 'click', () => {
           state.fontSize = Math.max(14, state.fontSize - 2);
           saveState();
           renderActiveChart();
         });
-        document.getElementById('font-up-btn').addEventListener('click', () => {
-          state.fontSize = Math.min(36, state.fontSize + 2);
+        on('font-up-btn', 'click', () => {
+          state.fontSize = Math.min(34, state.fontSize + 2);
           saveState();
           renderActiveChart();
         });
-        document.getElementById('col-toggle-btn').addEventListener('click', () => {
-          state.columns = state.columns === 1 ? 2 : 1;
+        on('col-toggle-btn', 'click', () => {
+          state.columns = state.columns === 2 ? 1 : 2;
           saveState();
           renderActiveChart();
         });
 
-        function handleSheetThemeSwitch() {
-          state.chartTheme = state.chartTheme === 'light' ? 'dark' : 'light';
-          saveState();
-          renderAll();
-          showToast(
-            state.chartTheme === 'light' ? 'ChartBuilder Classic White Sheet' : 'Stage Dark Sheet Mode',
-            'cyan'
-          );
-        }
-        document.getElementById('theme-toggle-btn').addEventListener('click', handleSheetThemeSwitch);
-        document.getElementById('stage-theme-quick-btn').addEventListener('click', handleSheetThemeSwitch);
+        // Single Song PDF & Edit Chart
+        on('export-song-pdf-btn', 'click', () => {
+          const song = getActiveSong();
+          if (song) exportSingleSongPDF(song);
+        });
+        on('edit-song-btn', 'click', () => openSongEditor(getActiveSong()));
 
-        document.getElementById('enter-stage-mode-btn').addEventListener('click', () => toggleStageMode(true));
-        document.getElementById('exit-stage-mode-btn').addEventListener('click', () => toggleStageMode(false));
+        // Song Editor Modal
+        on('close-editor-modal-btn', 'click', () => document.getElementById('song-editor-modal')?.classList.add('hidden'));
+        on('cancel-editor-btn', 'click', () => document.getElementById('song-editor-modal')?.classList.add('hidden'));
+        on('edit-content', 'input', updateEditorLivePreview);
+        on('edit-key', 'change', updateEditorLivePreview);
 
-        document.querySelectorAll('.virtual-pedal-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const sw = btn.dataset.pedal;
-            logMidiEvent(`Virtual Switch ${sw}`);
-            triggerPedalSwitch(sw);
-          });
-        });
-
-        document.getElementById('open-midi-modal-btn').addEventListener('click', () => {
-          renderMidiMappingTable();
-          document.getElementById('midi-config-modal').classList.remove('hidden');
-        });
-        document.getElementById('close-midi-modal-btn').addEventListener('click', () => {
-          state.learningSwitchId = null;
-          document.getElementById('midi-config-modal').classList.add('hidden');
-        });
-        document.getElementById('done-midi-modal-btn').addEventListener('click', () => {
-          state.learningSwitchId = null;
-          document.getElementById('midi-config-modal').classList.add('hidden');
-        });
-        document.getElementById('connect-ble-midi-btn').addEventListener('click', connectBluetoothMIDI);
-        document.getElementById('confirm-hid-connected-btn').addEventListener('click', () => {
-          setHidConnectedStatus('BT Keyboard B');
-          logMidiEvent('BT Keyboard B (HID) Confirmed Active');
-          showToast('Bluetooth Keyboard B (HID) status set to Connected!', 'cyan');
-        });
-        document.getElementById('refresh-midi-btn').addEventListener('click', initWebMIDI);
-        document.getElementById('clear-midi-log-btn').addEventListener('click', () => {
-          document.getElementById('midi-live-log').innerHTML = '';
-        });
-
-        document.getElementById('preset-mvave-pc-btn').addEventListener('click', () => {
-          state.midiBindings.forEach((b, i) => {
-            b.type = 'pc';
-            b.number = i;
-          });
-          saveState();
-          renderMidiMappingTable();
-          showToast('Applied M-VAVE Program Change A (PC 0–3) Preset', 'cyan');
-        });
-        document.getElementById('preset-mvave-cc-btn').addEventListener('click', () => {
-          state.midiBindings.forEach((b, i) => {
-            b.type = 'cc';
-            b.number = 20 + i;
-          });
-          saveState();
-          renderMidiMappingTable();
-          showToast('Applied M-VAVE Custom CC (#20–#23) Preset', 'cyan');
-        });
-        document.getElementById('preset-mvave-hid-btn').addEventListener('click', () => {
-          const hidKeys = ['PageDown', 'PageUp', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyF'];
-          state.midiBindings.forEach((b, i) => {
-            b.keyCode = hidKeys[i] || b.keyCode;
-          });
-          saveState();
-          renderMidiMappingTable();
-          showToast('Applied Bluetooth Keyboard (HID) Preset', 'cyan');
-        });
-
-        document.getElementById('new-song-btn').addEventListener('click', () => openSongEditor(null));
-        document.getElementById('edit-song-btn').addEventListener('click', () => openSongEditor(getActiveSong()));
-        document.getElementById('close-editor-modal-btn').addEventListener('click', () => {
-          document.getElementById('song-editor-modal').classList.add('hidden');
-        });
-        document.getElementById('cancel-editor-btn').addEventListener('click', () => {
-          document.getElementById('song-editor-modal').classList.add('hidden');
-        });
-        document.getElementById('edit-content').addEventListener('input', updateEditorLivePreview);
-        document.getElementById('edit-key').addEventListener('change', updateEditorLivePreview);
-
-        document.getElementById('convert-plain-to-chordpro-btn').addEventListener('click', () => {
-          const ta = document.getElementById('edit-content');
-          ta.value = convertPlainToChordPro(ta.value);
-          updateEditorLivePreview();
-          showToast('Auto-formatted capitalization, {Sections} & chords!', 'cyan');
-        });
-
-        document.getElementById('save-song-btn').addEventListener('click', () => {
-          const title = document.getElementById('edit-title').value.trim();
-          if (!title) {
-            showToast('Please enter a song title.', 'amber');
-            return;
+        on('convert-plain-to-chordpro-btn', 'click', () => {
+          const area = document.getElementById('edit-content');
+          if (area) {
+            area.value = convertPlainToChordPro(area.value);
+            updateEditorLivePreview();
           }
+        });
+
+        on('save-song-btn', 'click', () => {
+          const title = (document.getElementById('edit-title')?.value || '').trim();
+          if (!title) return;
+
           const existingSong = state.editingSongId
             ? state.songs.find((s) => s.id === state.editingSongId)
             : null;
@@ -4307,279 +4455,74 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           const songData = {
             id: state.editingSongId || 'song-' + Date.now(),
             title,
-            artist: document.getElementById('edit-artist').value.trim(),
-            key: document.getElementById('edit-key').value,
-            bpm: Number(document.getElementById('edit-bpm').value) || 75,
-            timeSignature: document.getElementById('edit-time').value.trim() || '4/4',
-            notes: document.getElementById('edit-notes').value.trim(),
-            content: document.getElementById('edit-content').value,
+            artist: (document.getElementById('edit-artist')?.value || '').trim(),
+            key: document.getElementById('edit-key')?.value || 'G',
+            bpm: Number(document.getElementById('edit-bpm')?.value) || 75,
+            timeSignature: (document.getElementById('edit-time')?.value || '').trim() || '4/4',
+            notes: (document.getElementById('edit-notes')?.value || '').trim(),
+            content: document.getElementById('edit-content')?.value || '',
             masterBackup: existingSong && existingSong.masterBackup ? existingSong.masterBackup : undefined,
             localOverride: Boolean(existingSong && existingSong.masterBackup),
             updatedAt: Date.now()
           };
 
-          if (state.editingSongId) {
-            const idx = state.songs.findIndex((s) => s.id === state.editingSongId);
-            if (idx !== -1) state.songs[idx] = songData;
+          const isNew = !existingSong;
+          if (existingSong) {
+            const idx = state.songs.findIndex((s) => s.id === existingSong.id);
+            if (idx >= 0) state.songs[idx] = songData;
           } else {
             state.songs.unshift(songData);
-            state.activeSongId = songData.id;
-            state.transpose = 0;
-            showToast(`Loaded (1) song: "${title}"`, 'cyan', true);
           }
 
-          saveState();
-          document.getElementById('song-editor-modal').classList.add('hidden');
-          renderAll();
-          updateResetKeyButtonVisibility();
-        });
-
-        document.getElementById('delete-song-in-editor-btn').addEventListener('click', () => {
-          if (!state.editingSongId) return;
-          if (state.songs.length <= 1) {
-            showToast('Keep at least one song in your library.', 'amber');
-            return;
-          }
-          const targetSong = state.songs.find((s) => s.id === state.editingSongId);
-          openConfirm(
-            'Delete Chord Chart',
-            `Permanently remove "${targetSong ? targetSong.title : 'this song'}" from your local library?`,
-            () => {
-              const delId = state.editingSongId;
-              state.songs = state.songs.filter((s) => s.id !== delId);
-              state.playlists.forEach((pl) => {
-                pl.songIds = pl.songIds.filter((id) => id !== delId);
-              });
-              if (state.activeSongId === delId) {
-                state.activeSongId = state.songs[0].id;
-                state.transpose = 0;
-              }
-              saveState();
-              document.getElementById('song-editor-modal').classList.add('hidden');
-              renderAll();
-              showToast('Chart deleted', 'amber');
-            }
-          );
-        });
-
-        // Song Catalog Modal (Master Catalog + Smart Paste)
-        document.getElementById('open-song-db-btn').addEventListener('click', () => {
-          renderMasterCatalogItems();
-          document.getElementById('song-database-modal').classList.remove('hidden');
-          if (window.lucide) window.lucide.createIcons();
-        });
-        document.getElementById('close-song-db-btn').addEventListener('click', () => {
-          document.getElementById('song-database-modal').classList.add('hidden');
-        });
-
-        document.getElementById('db-tab-catalog-btn').addEventListener('click', () => {
-          document.getElementById('db-catalog-view').classList.remove('hidden');
-          document.getElementById('db-paste-view').classList.add('hidden');
-          document.getElementById('db-tab-catalog-btn').className = 'px-3.5 py-2 rounded-t-xl text-xs font-extrabold bg-[#1E2229] text-[#00AEEF] border-t border-x border-[#2F3540] flex items-center gap-1.5 shrink-0';
-          document.getElementById('db-tab-paste-btn').className = 'px-3.5 py-2 rounded-t-xl text-xs font-bold text-[#94A3B8] hover:text-white flex items-center gap-1.5 shrink-0';
-          renderMasterCatalogItems();
-        });
-
-        document.getElementById('db-tab-paste-btn').addEventListener('click', () => {
-          document.getElementById('db-paste-view').classList.remove('hidden');
-          document.getElementById('db-catalog-view').classList.add('hidden');
-          document.getElementById('db-tab-paste-btn').className = 'px-3.5 py-2 rounded-t-xl text-xs font-extrabold bg-[#1E2229] text-[#00AEEF] border-t border-x border-[#2F3540] flex items-center gap-1.5 shrink-0';
-          document.getElementById('db-tab-catalog-btn').className = 'px-3.5 py-2 rounded-t-xl text-xs font-bold text-[#94A3B8] hover:text-white flex items-center gap-1.5 shrink-0';
-        });
-
-        // Settings, Backup & Band Sync Modal
-        function refreshSettingsPrefsUI() {
-          const sheetBtn = document.getElementById('pref-sheet-theme-btn');
-          const colBtn = document.getElementById('pref-col-layout-btn');
-          const nnsBtn = document.getElementById('pref-nns-mode-btn');
-          const statsEl = document.getElementById('pref-library-stats');
-          if (sheetBtn) sheetBtn.textContent = state.chartTheme === 'light' ? 'White Sheet' : 'Stage Dark';
-          if (colBtn) colBtn.textContent = state.columns === 2 ? '2 Columns' : '1 Column';
-          if (nnsBtn) {
-            nnsBtn.textContent = state.nashvilleMode ? 'ON (1-4-5)' : 'Off';
-            nnsBtn.className = state.nashvilleMode
-              ? 'px-3.5 py-2 rounded-xl bg-[#00AEEF] text-white text-xs font-extrabold transition'
-              : 'px-3.5 py-2 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-xs font-bold text-[#94A3B8] transition';
-          }
-          if (statsEl) {
-            statsEl.textContent = `${state.songs.length} Songs • ${state.playlists.length} Setlists`;
-          }
-        }
-
-        function openSettingsModal(defaultTab = 'sync') {
-          renderSyncTabUI();
-          refreshSettingsPrefsUI();
-          switchSettingsTab(defaultTab);
-          document.getElementById('settings-admin-modal').classList.remove('hidden');
-          if (window.lucide) window.lucide.createIcons();
-        }
-
-        function switchSettingsTab(tab) {
-          const views = {
-            sync: document.getElementById('settings-sync-view'),
-            backup: document.getElementById('settings-backup-view'),
-            prefs: document.getElementById('settings-prefs-view')
-          };
-          const tabs = {
-            sync: document.getElementById('settings-tab-sync-btn'),
-            backup: document.getElementById('settings-tab-backup-btn'),
-            prefs: document.getElementById('settings-tab-prefs-btn')
-          };
-          Object.keys(views).forEach((k) => {
-            if (views[k]) views[k].classList.toggle('hidden', k !== tab);
-            if (tabs[k]) {
-              tabs[k].className = k === tab
-                ? 'px-3.5 py-2 rounded-t-xl text-xs font-extrabold bg-[#1E2229] text-[#00AEEF] border-t border-x border-[#2F3540] flex items-center gap-1.5 shrink-0'
-                : 'px-3.5 py-2 rounded-t-xl text-xs font-bold text-[#94A3B8] hover:text-white flex items-center gap-1.5 shrink-0';
-            }
-          });
-        }
-
-        document.getElementById('open-settings-modal-btn').addEventListener('click', () => openSettingsModal('sync'));
-        document.getElementById('sidebar-open-settings-btn').addEventListener('click', () => openSettingsModal('sync'));
-        document.getElementById('close-settings-modal-btn').addEventListener('click', () => {
-          document.getElementById('settings-admin-modal').classList.add('hidden');
-        });
-        document.getElementById('done-settings-modal-btn').addEventListener('click', () => {
-          document.getElementById('settings-admin-modal').classList.add('hidden');
-        });
-        document.getElementById('settings-tab-sync-btn').addEventListener('click', () => switchSettingsTab('sync'));
-        document.getElementById('settings-tab-backup-btn').addEventListener('click', () => switchSettingsTab('backup'));
-        document.getElementById('settings-tab-prefs-btn').addEventListener('click', () => {
-          refreshSettingsPrefsUI();
-          switchSettingsTab('prefs');
-        });
-
-        document.getElementById('pref-sheet-theme-btn').addEventListener('click', () => {
-          handleSheetThemeSwitch();
-          refreshSettingsPrefsUI();
-        });
-        document.getElementById('pref-col-layout-btn').addEventListener('click', () => {
-          state.columns = state.columns === 1 ? 2 : 1;
-          saveState();
-          renderActiveChart();
-          refreshSettingsPrefsUI();
-        });
-        document.getElementById('pref-nns-mode-btn').addEventListener('click', () => {
-          state.nashvilleMode = !state.nashvilleMode;
-          saveState();
-          renderActiveChart();
-          refreshSettingsPrefsUI();
-        });
-
-        document.getElementById('db-search-input').addEventListener('input', renderMasterCatalogItems);
-        document.getElementById('db-filter-select').addEventListener('change', renderMasterCatalogItems);
-
-        document.getElementById('db-add-all-btn').addEventListener('click', () => {
-          const catalog = getMergedMasterCatalog();
-          let addedCount = 0;
-          catalog.forEach((item) => {
-            const exists = state.songs.some(
-              (s) => s.title.toLowerCase().trim() === item.title.toLowerCase().trim()
-            );
-            if (!exists) {
-              state.songs.push({
-                id: 'song-' + Date.now() + '-' + Math.floor(Math.random() * 10000),
-                title: item.title,
-                artist: item.artist || '',
-                key: item.key || 'G',
-                bpm: item.bpm || 72,
-                timeSignature: item.timeSignature || '4/4',
-                notes: item.notes || '',
-                content: item.content,
-                masterBackup: { key: item.key || 'G', content: item.content },
-                localOverride: false,
-                updatedAt: Date.now()
-              });
-              addedCount++;
-            }
-          });
-          saveState();
-          renderAll();
-          renderMasterCatalogItems();
-          if (addedCount > 0) {
-            showToast(`Loaded (${addedCount}) ${addedCount === 1 ? 'song' : 'songs'}`, 'cyan', true);
-          }
-        });
-
-        // Smart Paste Song Importer
-        document.getElementById('smart-paste-save-btn').addEventListener('click', () => {
-          const title = document.getElementById('paste-song-title').value.trim();
-          const rawContent = document.getElementById('paste-raw-content').value.trim();
-          if (!title || !rawContent) return;
-
-          const formattedContent = autoFormatSmartPaste(rawContent);
-          const newSong = {
-            id: 'song-' + Date.now(),
-            title,
-            artist: document.getElementById('paste-song-artist').value.trim(),
-            key: document.getElementById('paste-song-key').value.trim() || 'G',
-            bpm: Number(document.getElementById('paste-song-bpm').value) || 72,
-            timeSignature: '4/4',
-            notes: '',
-            content: formattedContent,
-            updatedAt: Date.now()
-          };
-
-          state.songs.unshift(newSong);
-          state.activeSongId = newSong.id;
+          state.activeSongId = songData.id;
           state.transpose = 0;
           saveState();
-
-          document.getElementById('paste-song-title').value = '';
-          document.getElementById('paste-song-artist').value = '';
-          document.getElementById('paste-raw-content').value = '';
-          document.getElementById('song-database-modal').classList.add('hidden');
           renderAll();
-          showToast(`Loaded (1) song: "${newSong.title}"`, 'cyan', true);
+          document.getElementById('song-editor-modal')?.classList.add('hidden');
+          if (isNew) {
+            showToast(`Loaded (1) song: "${songData.title}"`, 'cyan', true);
+          }
         });
 
-        // Band Sync & Master Database Admin Controls
-        document.getElementById('sync-master-now-btn').addEventListener('click', () => syncMasterLibrary(false));
-        document.getElementById('export-master-library-btn').addEventListener('click', exportMasterLibraryFile);
-        document.getElementById('save-sync-settings-btn').addEventListener('click', () => {
-          state.syncConfig.githubRepo = (document.getElementById('sync-github-repo').value || '').trim();
-          state.syncConfig.githubToken = (document.getElementById('sync-github-token').value || '').trim();
-          saveState();
-          renderSyncTabUI();
+        on('delete-song-in-editor-btn', 'click', () => {
+          if (!state.editingSongId) return;
+          openConfirm('Delete Song', 'Delete this chord chart from your device library?', () => {
+            const targetId = state.editingSongId;
+            state.songs = state.songs.filter((s) => s.id !== targetId);
+            state.playlists.forEach((pl) => {
+              pl.songIds = pl.songIds.filter((id) => id !== targetId);
+            });
+            if (!state.songs.length) {
+              state.songs = structuredClone(DEFAULT_SONGS);
+            }
+            if (state.activeSongId === targetId) {
+              state.activeSongId = state.songs[0].id;
+            }
+            saveState();
+            renderAll();
+            document.getElementById('song-editor-modal')?.classList.add('hidden');
+          });
         });
-        document.getElementById('push-master-github-btn').addEventListener('click', pushMasterLibraryToGitHub);
 
-        // Single Song PDF Export, Setbook PDF Export & PDF Import
-        document.getElementById('export-song-pdf-btn').addEventListener('click', () => {
-          const song = getActiveSong();
-          if (song) exportSingleSongPDF(song);
+        // PDF Import Modal
+        on('close-pdf-import-btn', 'click', () => document.getElementById('pdf-import-modal')?.classList.add('hidden'));
+        on('cancel-pdf-import-btn', 'click', () => document.getElementById('pdf-import-modal')?.classList.add('hidden'));
+        on('pdf-auto-bracket-btn', 'click', () => {
+          const area = document.getElementById('pdf-extracted-text');
+          if (area) area.value = convertPlainToChordPro(area.value);
         });
-        document.getElementById('export-setbook-pdf-btn').addEventListener('click', exportSetbookPDF);
-
-        document.getElementById('pdf-import-input').addEventListener('change', (e) => {
-          const file = e.target.files && e.target.files[0];
-          if (file) handlePdfUpload(file);
-          e.target.value = '';
-        });
-        document.getElementById('close-pdf-import-btn').addEventListener('click', () => {
-          document.getElementById('pdf-import-modal').classList.add('hidden');
-        });
-        document.getElementById('cancel-pdf-import-btn').addEventListener('click', () => {
-          document.getElementById('pdf-import-modal').classList.add('hidden');
-        });
-        document.getElementById('pdf-auto-bracket-btn').addEventListener('click', () => {
-          const ta = document.getElementById('pdf-extracted-text');
-          ta.value = convertPlainToChordPro(ta.value);
-          showToast('Auto-formatted capitalization, {Sections} & chords!', 'cyan');
-        });
-        document.getElementById('save-pdf-song-btn').addEventListener('click', () => {
-          const title = document.getElementById('pdf-song-title').value.trim() || 'Imported PDF Chart';
-          const key = document.getElementById('pdf-song-key').value.trim() || 'C';
-          const content = document.getElementById('pdf-extracted-text').value;
+        on('save-pdf-song-btn', 'click', () => {
+          const title = (document.getElementById('pdf-song-title')?.value || '').trim() || 'Imported PDF Chart';
+          const key = (document.getElementById('pdf-song-key')?.value || 'C').trim() || 'C';
+          const content = document.getElementById('pdf-extracted-text')?.value || '';
           const newSong = {
             id: 'song-' + Date.now(),
             title,
             artist: 'Imported PDF',
             key,
-            bpm: 75,
+            bpm: 72,
             timeSignature: '4/4',
-            notes: 'Imported from PDF',
+            notes: '',
             content,
             updatedAt: Date.now()
           };
@@ -4587,62 +4530,73 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           state.activeSongId = newSong.id;
           state.transpose = 0;
           saveState();
-          document.getElementById('pdf-import-modal').classList.add('hidden');
           renderAll();
-          showToast(`Loaded (1) song: "${title}"`, 'cyan', true);
+          document.getElementById('pdf-import-modal')?.classList.add('hidden');
+          showToast(`Loaded (1) song: "${newSong.title}"`, 'cyan', true);
         });
 
-        document.getElementById('export-json-btn').addEventListener('click', () => {
-          const backup = {
-            version: '3.0-chartbuilder',
-            exportedAt: new Date().toISOString(),
-            songs: state.songs,
-            playlists: state.playlists,
-            midiBindings: state.midiBindings
-          };
-          const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `StageChord_ChartBuilder_Backup_${new Date().toISOString().slice(0, 10)}.json`;
-          a.click();
-          URL.revokeObjectURL(url);
-          showToast('Exported JSON library backup', 'cyan');
+        // Metronome & Tap Tempo
+        on('chart-meta-bpm-badge', 'click', () => toggleMetronome());
+        on('stage-hud-bpm', 'click', () => toggleMetronome());
+        on('tap-tempo-btn', 'click', handleTapTempo);
+
+        // Chord Diagram Popover Close
+        on('close-chord-diagram-btn', 'click', () => document.getElementById('chord-diagram-modal')?.classList.add('hidden'));
+        on('chord-diagram-modal', 'click', (e) => {
+          if (e.target.id === 'chord-diagram-modal') {
+            document.getElementById('chord-diagram-modal')?.classList.add('hidden');
+          }
         });
 
-        document.getElementById('import-json-input').addEventListener('change', (e) => {
-          const file = e.target.files && e.target.files[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = (ev) => {
-            try {
-              const data = JSON.parse(ev.target.result);
-              if (Array.isArray(data.songs) && data.songs.length) state.songs = data.songs;
-              if (Array.isArray(data.playlists)) state.playlists = data.playlists;
-              if (Array.isArray(data.midiBindings)) state.midiBindings = data.midiBindings;
-              state.activeSongId = state.songs[0].id;
-              saveState();
-              renderAll();
-              showToast(`Loaded (${state.songs.length}) ${state.songs.length === 1 ? 'song' : 'songs'}`, 'cyan', true);
-            } catch (err) {
-              // Ignore invalid JSON files silently
+        // Touch Swipe Left / Right Song Navigation on Chart Container
+        const scroller = document.getElementById('chart-scroll-container');
+        if (scroller) {
+          let touchStartX = 0;
+          let touchStartY = 0;
+          scroller.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+              touchStartX = e.touches[0].clientX;
+              touchStartY = e.touches[0].clientY;
             }
-          };
-          reader.readAsText(file);
-          e.target.value = '';
-        });
+          }, { passive: true });
+
+          scroller.addEventListener('touchend', (e) => {
+            if (e.changedTouches.length === 1) {
+              const dx = e.changedTouches[0].clientX - touchStartX;
+              const dy = e.changedTouches[0].clientY - touchStartY;
+              if (Math.abs(dx) > 85 && Math.abs(dx) > Math.abs(dy) * 1.8) {
+                stepSong(dx < 0 ? 1 : -1);
+              }
+            }
+          }, { passive: true });
+        }
+
+        // Responsive Split-Screen Toolbar ResizeObserver
+        const mainArea = document.getElementById('stage-main-area');
+        if (mainArea && 'ResizeObserver' in window) {
+          const ro = new ResizeObserver(() => updateToolbarLayout());
+          ro.observe(mainArea);
+        }
       }
 
       // =========================================================================
-      // 14. BOOTSTRAP APPLICATION
+      // 13. BOOTSTRAP APPLICATION
       // =========================================================================
       loadState();
+
+      // Sync persisted auto-scroll speed slider UI
+      const speedSlider = document.getElementById('autoscroll-speed-slider');
+      const speedVal = document.getElementById('autoscroll-speed-val');
+      if (speedSlider) speedSlider.value = String(state.scrollSpeed);
+      if (speedVal) speedVal.textContent = `${state.scrollSpeed}x`;
+
       setSidebarOpen(false);
       bindEvents();
       renderAll();
       updateResetKeyButtonVisibility();
       initWebMIDI();
       requestScreenWakeLock();
+
       // Silent background sync after UI is already rendered (0ms stage delay)
       setTimeout(() => syncMasterLibrary(true), 800);
     })();
