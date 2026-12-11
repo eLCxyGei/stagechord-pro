@@ -1,7 +1,18 @@
 {
   "version": 1,
-  "exportedAt": 1796973715077,
+  "exportedAt": 1796973995801,
   "songs": [
+    {
+      "id": "song-1796973987837",
+      "title": "Tribes",
+      "artist": "Victory Worship",
+      "key": "Eb",
+      "bpm": 124,
+      "timeSignature": "4/4",
+      "notes": "",
+      "content": "{INTRO}\n[Eb] [G#] [Eb] [G#] \n\n\n{VERSE1}\n[Eb]Every tribe will see Your [G#]glory\n[Eb]Every nation bow be[G#]fore You\n[Eb]All our treasure turned to [G#]ashes\nIn the light of [Eb/G]You  [G#]\n\n\n{PRE-CHORUS}\n[G#]As [Eb/G]we're s[Fm]ing[Eb]ing\n[Bb]Holy is the Lord Al[Cm]mighty\nOnly You are [Bb]worthy\nWorthy of it [G#]all\n\n\n{VERSE2}\n[Eb]Every tribe will see Your [G#]glory\n[Eb]Every nation bow be[G#]fore You, ohh-oh-oh-ohh\n[Eb]All our treasure turned to [G#]ashes\nIn the light of [Eb/G]You, oh, [G#]ohh-oh-oh-ohh\n\n\n{CHORUS}\n[Eb]Praise and glory\n[Eb]Honor and strength\n[G#]Unto our God\n[G#]Unto our God\n[Cm]Matchless, endless\n[Cm]Love unrestrained\n[G#]This is our God\n[G#]Every tribe sing\n[Eb]Praise and glory\n[Eb]Honor and strength\n[G#]Unto our God\n[G#]Unto our God\n[Cm]Matchless, endless\n[Cm]Love unrestrained\n[G#]This is our God\n[G#]Every tribe sing\n\n\n{Post-chorus:}\n[Eb]Ayo-ayo-ayo-waa\n[G#]Ayo-ayo-ayo-waa We sing\n[Eb]Ayo-ayo-ayo-waa\n[G#]Ayo-ayo-ayo-waa Oh-ohh\n\n\n{Bridge:}\n[Eb]There is no one like our God\n[G#]There is no one like our God\n[Eb]There is no one like our God\n[G#]There is no one like our God\n[Eb]Wala kang katulad O Dios\n[G#]Wala kang katulad O Dios\n[Eb]No hay nadie como nuestro Dios\n[G#]No hay nadie como nuestro Dios\n[Eb]There is no one like our God\n[G#]There is no one like our God\n[Cm]There is no one like our God\n[G#]There is no one like our God",
+      "updatedAt": 1796973987837
+    },
     {
       "id": "song-1",
       "title": "Amazing Grace (My Chains Are Gone)",
