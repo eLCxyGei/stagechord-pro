@@ -3290,11 +3290,7 @@ You laid [Bb]down Your life, that I would [Eb]be set free
             exitStageBtn.classList.add('flex');
           }
           hud.classList.remove('hidden');
-          if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
-            document.documentElement.requestFullscreen().catch(() => {});
-          }
           requestScreenWakeLock();
-          showToast('LIVE STAGE MODE — Song Map & Pedals Ready', 'cyan');
         } else {
           navbar.classList.remove('hidden');
           if (editPdfGroup) {
@@ -3306,9 +3302,6 @@ You laid [Bb]down Your life, that I would [Eb]be set free
             exitStageBtn.classList.remove('flex');
           }
           hud.classList.add('hidden');
-          if (document.fullscreenElement && document.exitFullscreen) {
-            document.exitFullscreen().catch(() => {});
-          }
         }
         updateToolbarLayout();
       }
@@ -3338,8 +3331,8 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         const parsed = parseAndRenderChordPro(raw, 0, false, false, keyVal, false);
         document.getElementById('editor-live-preview').innerHTML = parsed.html;
       }
-
-      function showToast(message, color = 'cyan') {
+      function showToast(message, color = 'cyan', isSongLoad = false) {
+        if (!isSongLoad) return;
         const container = document.getElementById('toast-container');
         const colors = {
           cyan: 'border-[#00AEEF]/60 bg-[#1E2229] text-[#00AEEF]',
@@ -3844,7 +3837,7 @@ You laid [Bb]down Your life, that I would [Eb]be set free
             renderAll();
             updateResetKeyButtonVisibility();
             renderMasterCatalogItems();
-            showToast(`Loaded "${freshCopy.title}" (${freshCopy.key}) to this device`, 'cyan');
+            showToast(`Loaded (1) song: "${freshCopy.title}"`, 'cyan', true);
           });
         });
       }
@@ -3958,13 +3951,12 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           updateResetKeyButtonVisibility();
 
           if (added > 0 || updated > 0) {
+            const totalLoaded = added + updated;
             renderAll();
-            showToast(`Master Sync: +${added} new, ${updated} updated`, 'cyan');
-          } else if (!silent) {
-            showToast('Master Catalog is up to date (your local keys were preserved).', 'cyan');
+            showToast(`Loaded (${totalLoaded}) ${totalLoaded === 1 ? 'song' : 'songs'}`, 'cyan', true);
           }
         } catch (_) {
-          if (!silent) showToast('Offline — running from fast local stage cache.', 'amber');
+          // Run silently from fast local stage cache when offline
         }
       }
 
@@ -4329,12 +4321,11 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           if (state.editingSongId) {
             const idx = state.songs.findIndex((s) => s.id === state.editingSongId);
             if (idx !== -1) state.songs[idx] = songData;
-            showToast(`Updated "${title}"`, 'cyan');
           } else {
             state.songs.unshift(songData);
             state.activeSongId = songData.id;
             state.transpose = 0;
-            showToast(`Added "${title}" to library`, 'cyan');
+            showToast(`Loaded (1) song: "${title}"`, 'cyan', true);
           }
 
           saveState();
@@ -4506,31 +4497,30 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           saveState();
           renderAll();
           renderMasterCatalogItems();
-          showToast(
-            addedCount > 0 ? `Added ${addedCount} new songs to your library!` : 'All Master Catalog songs are already in your library.',
-            'cyan'
-          );
+          if (addedCount > 0) {
+            showToast(`Loaded (${addedCount}) ${addedCount === 1 ? 'song' : 'songs'}`, 'cyan', true);
+          }
         });
 
+        // Smart Paste Song Importer
         document.getElementById('smart-paste-save-btn').addEventListener('click', () => {
           const title = document.getElementById('paste-song-title').value.trim();
-          const raw = document.getElementById('paste-raw-content').value.trim();
-          if (!title || !raw) {
-            showToast('Enter a Song Title and paste your chords/lyrics first.', 'amber');
-            return;
-          }
-          const formatted = autoFormatSmartPaste(raw);
+          const rawContent = document.getElementById('paste-raw-content').value.trim();
+          if (!title || !rawContent) return;
+
+          const formattedContent = autoFormatSmartPaste(rawContent);
           const newSong = {
             id: 'song-' + Date.now(),
             title,
-            artist: document.getElementById('paste-song-artist').value.trim() || 'Worship Chart',
+            artist: document.getElementById('paste-song-artist').value.trim(),
             key: document.getElementById('paste-song-key').value.trim() || 'G',
             bpm: Number(document.getElementById('paste-song-bpm').value) || 72,
             timeSignature: '4/4',
             notes: '',
-            content: formatted,
+            content: formattedContent,
             updatedAt: Date.now()
           };
+
           state.songs.unshift(newSong);
           state.activeSongId = newSong.id;
           state.transpose = 0;
@@ -4541,28 +4531,31 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           document.getElementById('paste-raw-content').value = '';
           document.getElementById('song-database-modal').classList.add('hidden');
           renderAll();
-          showToast(`Auto-formatted & added "${newSong.title}"!`, 'cyan');
+          showToast(`Loaded (1) song: "${newSong.title}"`, 'cyan', true);
         });
 
-        // Sync & Admin Controls
+        // Band Sync & Master Database Admin Controls
         document.getElementById('sync-master-now-btn').addEventListener('click', () => syncMasterLibrary(false));
         document.getElementById('export-master-library-btn').addEventListener('click', exportMasterLibraryFile);
         document.getElementById('save-sync-settings-btn').addEventListener('click', () => {
-          state.syncConfig.githubRepo = document.getElementById('sync-github-repo').value.trim();
-          state.syncConfig.githubToken = document.getElementById('sync-github-token').value.trim();
+          state.syncConfig.githubRepo = (document.getElementById('sync-github-repo').value || '').trim();
+          state.syncConfig.githubToken = (document.getElementById('sync-github-token').value || '').trim();
           saveState();
-          showToast('Admin credentials saved on this device.', 'cyan');
+          renderSyncTabUI();
         });
         document.getElementById('push-master-github-btn').addEventListener('click', pushMasterLibraryToGitHub);
 
-        document.getElementById('export-song-pdf-btn').addEventListener('click', () => exportSingleSongPDF(getActiveSong()));
+        // Single Song PDF Export, Setbook PDF Export & PDF Import
+        document.getElementById('export-song-pdf-btn').addEventListener('click', () => {
+          const song = getActiveSong();
+          if (song) exportSingleSongPDF(song);
+        });
         document.getElementById('export-setbook-pdf-btn').addEventListener('click', exportSetbookPDF);
 
         document.getElementById('pdf-import-input').addEventListener('change', (e) => {
-          if (e.target.files && e.target.files[0]) {
-            handlePdfUpload(e.target.files[0]);
-            e.target.value = '';
-          }
+          const file = e.target.files && e.target.files[0];
+          if (file) handlePdfUpload(file);
+          e.target.value = '';
         });
         document.getElementById('close-pdf-import-btn').addEventListener('click', () => {
           document.getElementById('pdf-import-modal').classList.add('hidden');
@@ -4596,7 +4589,7 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           saveState();
           document.getElementById('pdf-import-modal').classList.add('hidden');
           renderAll();
-          showToast(`Imported "${title}" to library`, 'cyan');
+          showToast(`Loaded (1) song: "${title}"`, 'cyan', true);
         });
 
         document.getElementById('export-json-btn').addEventListener('click', () => {
@@ -4630,9 +4623,9 @@ You laid [Bb]down Your life, that I would [Eb]be set free
               state.activeSongId = state.songs[0].id;
               saveState();
               renderAll();
-              showToast('Restored library from JSON backup!', 'cyan');
+              showToast(`Loaded (${state.songs.length}) ${state.songs.length === 1 ? 'song' : 'songs'}`, 'cyan', true);
             } catch (err) {
-              showToast('Invalid JSON backup file.', 'rose');
+              // Ignore invalid JSON files silently
             }
           };
           reader.readAsText(file);
