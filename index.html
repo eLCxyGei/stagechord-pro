@@ -91,6 +91,15 @@
       padding-right: 0.35em;
       min-height: 1.2em;
       user-select: none;
+      cursor: pointer;
+      border-radius: 0.25rem;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+    .chord-symbol:hover {
+      background-color: rgba(0, 174, 239, 0.16);
+    }
+    .chord-symbol:active {
+      transform: scale(0.95);
     }
     .lyric-text {
       font-family: 'Inter', sans-serif;
@@ -271,7 +280,7 @@
 
       <!-- SONGS TAB CONTENT -->
       <div id="sidebar-songs-view" class="flex-1 flex flex-col overflow-hidden">
-        <!-- Search & New / Import PDF -->
+        <!-- Search & New / Import PDF / Song Database -->
         <div class="p-3 space-y-2 border-b border-[#2F3540]">
           <div class="relative">
             <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]"></i>
@@ -311,6 +320,10 @@
             <span class="flex items-center gap-1.5"><i data-lucide="layers" class="w-3.5 h-3.5 text-[#00AEEF]"></i>Play From All Songs</span>
             <span id="all-songs-active-check" class="text-[#00AEEF] text-[10px] font-extrabold tracking-wider">ACTIVE</span>
           </button>
+          <button id="copy-setlist-text-btn" class="w-full py-2 px-3 rounded-xl bg-[#00AEEF]/15 hover:bg-[#00AEEF]/25 border border-[#00AEEF]/40 text-xs text-[#00AEEF] font-bold flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+            <span>Copy Setlist for Band Chat</span>
+          </button>
         </div>
 
         <!-- Playlists List -->
@@ -339,10 +352,13 @@
     <!-- CENTER STAGE WORKSPACE -->
     <main id="stage-main-area" class="flex-1 flex flex-col overflow-hidden bg-[#16191E] relative">
 
-      <!-- SCALED & PROPORTIONALLY SPACED TOP FUNCTION TOOLBAR (#262B33) -->
+      <!-- =================================================================== -->
+      <!-- SCALED & PROPORTIONALLY SPACED TOP FUNCTION TOOLBAR (#262B33)       -->
+      <!-- Adapts dynamically when sidebar opens on tablet so controls never overlap -->
+      <!-- =================================================================== -->
       <div id="stage-control-ribbon" class="border-b border-[#2F3540] bg-[#262B33] px-2.5 sm:px-4 lg:px-5 py-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 shrink-0 z-10">
 
-        <!-- ROW 1 (Portrait / Tablet w/ Sidebar) / LEFT GROUP (Wide Landscape): Key / Shift, Enharmonic, Capo, Commit Key -->
+        <!-- ROW 1 (Portrait / Tablet w/ Sidebar) / LEFT GROUP (Wide Landscape): Key / Shift, Enharmonic, NNS, Capo, Commit Key -->
         <div id="toolbar-left-group" class="flex items-center justify-between lg:justify-start gap-1.5 sm:gap-2 w-full lg:w-auto">
           <!-- Transpose Stepper Pill (Uniform h-9 sm:h-10) -->
           <div class="h-9 sm:h-10 flex items-center bg-[#1E2229] border border-[#2F3540] rounded-xl p-1 shrink-0">
@@ -364,6 +380,11 @@
           <!-- Sharp / Flat Toggle (Uniform h-9 sm:h-10) -->
           <button id="enharmonic-toggle-btn" title="Toggle Sharps (#) vs Flats (b)" class="h-9 sm:h-10 px-2.5 sm:px-3 rounded-xl bg-[#1E2229] hover:bg-[#2F3540] border border-[#2F3540] text-xs font-mono font-bold text-[#00AEEF] transition shrink-0 flex items-center justify-center">
             ♯ / ♭
+          </button>
+
+          <!-- Nashville Number System (1-4-5) Toggle -->
+          <button id="nns-toggle-btn" title="Toggle Nashville Number System (1 - 4 - 5)" class="h-9 sm:h-10 px-2.5 sm:px-3 rounded-xl bg-[#1E2229] hover:bg-[#2F3540] border border-[#2F3540] text-xs font-mono font-bold text-[#94A3B8] transition shrink-0 flex items-center justify-center">
+            1-4-5
           </button>
 
           <!-- Capo Selector (Uniform h-9 sm:h-10) -->
@@ -458,10 +479,11 @@
             <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <span id="stage-hud-title" class="font-extrabold text-sm sm:text-lg text-[#F8FAFC] truncate max-w-[160px] sm:max-w-xs">Song Title</span>
               <span id="stage-hud-key" class="px-2 py-0.5 rounded-md bg-[#00AEEF]/20 text-[#00AEEF] border border-[#00AEEF]/40 font-mono font-bold text-xs shrink-0">Key: G</span>
-              <span id="stage-hud-bpm" class="px-2 py-0.5 rounded-md bg-[#262B33] text-[#F8FAFC] border border-[#2F3540] font-mono font-bold text-xs flex items-center gap-1.5 shrink-0">
+              <button id="stage-hud-bpm" title="Click to Start/Stop Stage Metronome" class="px-2 py-0.5 rounded-md bg-[#262B33] hover:bg-[#2F3540] text-[#F8FAFC] border border-[#2F3540] font-mono font-bold text-xs flex items-center gap-1.5 shrink-0 transition cursor-pointer">
                 <span id="stage-bpm-dot" class="w-2 h-2 rounded-full bg-[#00AEEF] beat-active"></span>
                 <span id="stage-bpm-text">72 BPM</span>
-              </span>
+                <i id="stage-metro-icon" data-lucide="volume-x" class="w-3 h-3 text-[#94A3B8]"></i>
+              </button>
             </div>
           </div>
         </div>
@@ -502,10 +524,16 @@
                 <span id="chart-meta-capo-badge" class="hidden px-2.5 py-1 rounded-md bg-purple-600 text-white font-mono font-bold text-xs">
                   CAPO 2 (SHAPES: F)
                 </span>
-                <span id="chart-meta-bpm-badge" class="px-2.5 py-1 rounded-md bg-slate-100 border border-slate-300 text-slate-800 font-mono font-bold text-xs flex items-center gap-1.5">
-                  <span id="header-bpm-dot" class="w-2 h-2 rounded-full bg-[#00AEEF] beat-active"></span>
-                  <span id="chart-meta-bpm">72 BPM</span>
-                </span>
+                <div class="inline-flex items-center rounded-md bg-slate-100 border border-slate-300 overflow-hidden" id="chart-bpm-control-group">
+                  <button id="chart-meta-bpm-badge" title="Click to Start/Stop Web Audio Metronome" class="px-2.5 py-1 text-slate-800 hover:bg-slate-200/70 font-mono font-bold text-xs flex items-center gap-1.5 transition cursor-pointer">
+                    <span id="header-bpm-dot" class="w-2 h-2 rounded-full bg-[#00AEEF] beat-active"></span>
+                    <span id="chart-meta-bpm">72 BPM</span>
+                    <i id="header-metro-icon" data-lucide="volume-x" class="w-3.5 h-3.5 text-slate-500"></i>
+                  </button>
+                  <button id="tap-tempo-btn" title="Tap Tempo (Tap 3+ times to set live BPM)" class="px-2 py-1 border-l border-slate-300 text-[10px] font-extrabold uppercase tracking-wider text-[#0088CC] hover:bg-[#00AEEF]/15 transition cursor-pointer">
+                    TAP
+                  </button>
+                </div>
                 <span id="chart-meta-time-badge" class="px-2.5 py-1 rounded-md bg-slate-100 border border-slate-300 text-slate-800 font-mono font-bold text-xs">
                   4/4
                 </span>
@@ -1013,6 +1041,50 @@
               <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i> Publish Official Master DB
             </button>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 5: INTERACTIVE GUITAR & PIANO CHORD DIAGRAM POPOVER             -->
+  <!-- ===================================================================== -->
+  <div id="chord-diagram-modal" class="hidden fixed inset-0 z-[80] bg-black/65 backdrop-blur-xs flex items-center justify-center p-3">
+    <div class="bg-[#1E2229] border border-[#2F3540] rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-[#2F3540] flex items-center justify-between bg-[#16191E]">
+        <div class="flex items-center gap-2.5">
+          <span id="chord-modal-symbol" class="px-2.5 py-1 rounded-lg bg-[#00AEEF] text-white font-mono font-extrabold text-base">G</span>
+          <div>
+            <div id="chord-modal-nns" class="text-xs font-bold text-[#00AEEF]">Scale Degree: 1</div>
+            <div id="chord-modal-notes" class="text-[11px] font-mono text-[#94A3B8]">Notes: G - B - D</div>
+          </div>
+        </div>
+        <button id="close-chord-diagram-btn" class="p-1.5 rounded-xl hover:bg-[#262B33] text-[#94A3B8] hover:text-white transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-4 space-y-4">
+        <!-- Guitar Fretboard SVG Container -->
+        <div class="p-3 rounded-xl bg-[#16191E] border border-[#2F3540]">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#94A3B8] flex items-center gap-1.5">
+              <i data-lucide="guitar" class="w-3.5 h-3.5 text-[#00AEEF]"></i> Guitar Voicing
+            </span>
+            <span id="chord-guitar-fret-label" class="text-[11px] font-mono font-bold text-[#00AEEF]">Open Position</span>
+          </div>
+          <div id="chord-guitar-svg" class="flex justify-center"></div>
+        </div>
+
+        <!-- Piano Keyboard SVG Container -->
+        <div class="p-3 rounded-xl bg-[#16191E] border border-[#2F3540]">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#94A3B8] flex items-center gap-1.5">
+              <i data-lucide="piano" class="w-3.5 h-3.5 text-[#00AEEF]"></i> Piano / Keys Voicing
+            </span>
+            <span class="text-[10px] font-semibold text-[#94A3B8]">Cyan = Chord Tones</span>
+          </div>
+          <div id="chord-piano-svg" class="flex justify-center overflow-x-auto"></div>
         </div>
       </div>
     </div>
@@ -1558,6 +1630,7 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         activePlaylistId: null,
         transpose: 0,
         preferFlats: false,
+        nashvilleMode: false,
         capo: 0,
         fontSize: 20,
         columns: 1,
@@ -1565,6 +1638,7 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         stageMode: false,
         autoScroll: false,
         scrollSpeed: 3,
+        metronomeActive: false,
         midiBindings: [],
         learningSwitchId: null,
         editingSongId: null,
@@ -1585,14 +1659,11 @@ You laid [Bb]down Your life, that I would [Eb]be set free
 
       async function requestScreenWakeLock() {
         try {
-          if ('wakeLock' in navigator && !wakeLockSentinel) {
+          if ('wakeLock' in navigator && document.visibilityState === 'visible') {
             wakeLockSentinel = await navigator.wakeLock.request('screen');
-            wakeLockSentinel.addEventListener('release', () => {
-              wakeLockSentinel = null;
-            });
           }
         } catch (_) {
-          // Wake lock is optional across browsers
+          // Gracefully ignore if unsupported
         }
       }
 
@@ -1602,6 +1673,46 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         }
       });
 
+      function setSidebarOpen(open) {
+        state.sidebarOpen = Boolean(open);
+        const sb = document.getElementById('left-sidebar');
+        const backdrop = document.getElementById('sidebar-backdrop');
+        if (!sb) return;
+
+        if (state.sidebarOpen) {
+          sb.classList.remove('hidden');
+          sb.classList.add('flex');
+          if (window.innerWidth < 768 && backdrop) {
+            backdrop.classList.remove('hidden');
+          }
+        } else {
+          sb.classList.add('hidden');
+          sb.classList.remove('flex');
+          if (backdrop) backdrop.classList.add('hidden');
+        }
+        updateToolbarLayout();
+      }
+
+      function updateToolbarLayout() {
+        const ribbon = document.getElementById('stage-control-ribbon');
+        const leftGrp = document.getElementById('toolbar-left-group');
+        const rightGrp = document.getElementById('toolbar-right-group');
+        if (!ribbon || !leftGrp || !rightGrp) return;
+
+        const forceTwoRows = state.sidebarOpen && window.innerWidth < 1380;
+        if (forceTwoRows) {
+          ribbon.className = 'border-b border-[#2F3540] bg-[#262B33] px-2.5 sm:px-4 py-2 flex flex-col gap-2 shrink-0 z-10';
+          leftGrp.className = 'flex items-center justify-between gap-1.5 w-full';
+          rightGrp.className = 'flex items-center justify-between gap-1.5 w-full';
+        } else {
+          ribbon.className = 'border-b border-[#2F3540] bg-[#262B33] px-2.5 sm:px-4 lg:px-5 py-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 shrink-0 z-10';
+          leftGrp.className = 'flex items-center justify-between lg:justify-start gap-1.5 sm:gap-2 w-full lg:w-auto';
+          rightGrp.className = 'flex items-center justify-between lg:justify-end gap-1.5 sm:gap-2 w-full lg:w-auto';
+        }
+      }
+
+      window.addEventListener('resize', updateToolbarLayout);
+
       // =========================================================================
       // 4. LOCALSTORAGE PERSISTENCE
       // =========================================================================
@@ -1610,12 +1721,8 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           const saved = localStorage.getItem('stagechord_chartbuilder_v2');
           if (saved) {
             const parsed = JSON.parse(saved);
-            state.songs = Array.isArray(parsed.songs) && parsed.songs.length
-              ? parsed.songs
-              : structuredClone(DEFAULT_SONGS);
-            state.playlists = Array.isArray(parsed.playlists)
-              ? parsed.playlists
-              : structuredClone(DEFAULT_PLAYLISTS);
+            state.songs = Array.isArray(parsed.songs) && parsed.songs.length ? parsed.songs : structuredClone(DEFAULT_SONGS);
+            state.playlists = Array.isArray(parsed.playlists) ? parsed.playlists : structuredClone(DEFAULT_PLAYLISTS);
             state.activeSongId = parsed.activeSongId || state.songs[0].id;
             state.activePlaylistId = parsed.activePlaylistId || null;
             state.fontSize = parsed.fontSize || 20;
@@ -1662,7 +1769,7 @@ You laid [Bb]down Your life, that I would [Eb]be set free
       }
 
       // =========================================================================
-      // 5. MUSIC THEORY & CHORD TRANSPOSITION ENGINE
+      // 5. MUSIC THEORY, TRANSPOSITION & NASHVILLE NUMBER ENGINE
       // =========================================================================
       const SHARP_NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
       const FLAT_NOTES  = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -1694,10 +1801,126 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         });
       }
 
+      const NNS_DEGREE_MAP = {
+        0: '1', 1: 'b2', 2: '2', 3: 'b3', 4: '3', 5: '4',
+        6: '#4', 7: '5', 8: 'b6', 9: '6', 10: 'b7', 11: '7'
+      };
+
+      function chordToNashville(chord, keyCenter) {
+        if (!chord) return chord;
+        const keyMatch = (keyCenter || 'C').match(/^([A-G][#b]?)(m?)/);
+        let keyRoot = keyMatch ? keyMatch[1] : 'C';
+        const isMinorKey = keyMatch && keyMatch[2] === 'm';
+        let keyIdx = NOTE_TO_INDEX[keyRoot] ?? 0;
+        if (isMinorKey) keyIdx = (keyIdx + 3) % 12;
+
+        const chordMatch = chord.match(/^([A-G][#b]?)([^\/]*)(?:\/([A-G][#b]?))?$/);
+        if (!chordMatch) return chord;
+
+        const [, root, quality, bass] = chordMatch;
+        const rootIdx = NOTE_TO_INDEX[root];
+        if (rootIdx === undefined) return chord;
+
+        const rootDeg = NNS_DEGREE_MAP[(rootIdx - keyIdx + 12) % 12];
+        let bassPart = '';
+        if (bass && NOTE_TO_INDEX[bass] !== undefined) {
+          const bassDeg = NNS_DEGREE_MAP[(NOTE_TO_INDEX[bass] - keyIdx + 12) % 12];
+          bassPart = `/${bassDeg}`;
+        }
+        return `${rootDeg}${quality || ''}${bassPart}`;
+      }
+
       // =========================================================================
       // 6. CHORDPRO PARSER, AUTO-CAPITALIZATION & SMART PASTE FORMATTER
       // =========================================================================
-      function parseAndRenderChordPro(rawText, semitones = 0, useFlats = false, isDarkSheet = false) {
+      function normalizeChordSymbol(rawChord) {
+        return rawChord.replace(/^([a-gA-G][#b]?)([^\/]*)(?:\/([a-gA-G][#b]?))?$/, (_, root, suffix, bass) => {
+          const cleanRoot = root.charAt(0).toUpperCase() + (root.slice(1) || '');
+          const cleanSuffix = (suffix || '')
+            .replace(/MAJ/gi, 'maj')
+            .replace(/MIN/gi, 'm')
+            .replace(/SUS/gi, 'sus')
+            .replace(/ADD/gi, 'add')
+            .replace(/DIM/gi, 'dim')
+            .replace(/AUG/gi, 'aug')
+            .replace(/^M([0-9]*)$/, 'm$1');
+          const cleanBass = bass
+            ? '/' + bass.charAt(0).toUpperCase() + (bass.slice(1) || '')
+            : '';
+          return cleanRoot + cleanSuffix + cleanBass;
+        });
+      }
+
+      function normalizeLyricCapitalization(line) {
+        if (!line || !line.trim()) return line;
+
+        const tokens = [];
+        const regex = /\[([^\]]+)\]/g;
+        let lastIdx = 0;
+        let match;
+        while ((match = regex.exec(line)) !== null) {
+          if (match.index > lastIdx) {
+            tokens.push({ type: 'text', value: line.slice(lastIdx, match.index) });
+          }
+          tokens.push({ type: 'chord', value: `[${normalizeChordSymbol(match[1].trim())}]` });
+          lastIdx = regex.lastIndex;
+        }
+        if (lastIdx < line.length) {
+          tokens.push({ type: 'text', value: line.slice(lastIdx) });
+        }
+
+        const plainLyrics = tokens
+          .filter((t) => t.type === 'text')
+          .map((t) => t.value)
+          .join('');
+        const lettersOnly = plainLyrics.replace(/[^a-zA-Z]/g, '');
+        if (!lettersOnly) {
+          return tokens.map((t) => t.value).join('');
+        }
+
+        const isAllUpper = lettersOnly === lettersOnly.toUpperCase() && lettersOnly.length > 2;
+        const isAllLower = lettersOnly === lettersOnly.toLowerCase() && lettersOnly.length > 2;
+
+        let seenFirstLetter = false;
+        const normalizedTokens = tokens.map((tok) => {
+          if (tok.type === 'chord') return tok.value;
+
+          let txt = tok.value;
+          if (isAllUpper || isAllLower) {
+            txt = txt.toLowerCase();
+          }
+
+          if (!seenFirstLetter && /[a-zA-Z]/.test(txt)) {
+            txt = txt.replace(/[a-zA-Z]/, (ch) => {
+              seenFirstLetter = true;
+              return ch.toUpperCase();
+            });
+          } else if (/[a-zA-Z]/.test(txt)) {
+            seenFirstLetter = true;
+          }
+
+          txt = txt.replace(/\bi(?=('m|'ve|'ll|'d|\b))/g, 'I');
+          txt = txt.replace(/([.!?]\s+)([a-z])/g, (_, punct, ch) => punct + ch.toUpperCase());
+
+          const properNouns = [
+            'god', 'jesus', 'christ', 'lord', 'savior', 'saviour',
+            'spirit', 'holy spirit', 'father', 'king', 'lamb',
+            'messiah', 'emmanuel', 'immanuel', 'yahweh', 'jehovah',
+            'hallelujah', 'amen', 'zion', 'calvary'
+          ];
+          properNouns.forEach((word) => {
+            const titleCased = word.replace(/\b\w/g, (c) => c.toUpperCase());
+            const re = new RegExp(`\\b${word}\\b`, 'gi');
+            txt = txt.replace(re, titleCased);
+          });
+
+          return txt;
+        });
+
+        return normalizedTokens.join('');
+      }
+
+      function parseAndRenderChordPro(rawText, semitones = 0, useFlats = false, isDarkSheet = false, keyCenter = 'G', useNashville = false) {
         const lines = (rawText || '').split(/\r?\n/);
         const htmlParts = [];
         const sections = [];
@@ -1716,15 +1939,11 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           }
 
           const curlyMatch = trimmed.match(/^\{(.+)\}$/);
-          const standaloneSectionMatch = trimmed.match(
-            /^\[(Intro|Verse.*|Chorus.*|Bridge.*|Pre-Chorus.*|Pre Chorus.*|Outro.*|Instrumental.*|Tag.*|Interlude.*|Solo.*|Ending.*)\]$/i
-          );
+          const standaloneSectionMatch = trimmed.match(/^\[(Intro|Verse.*|Chorus.*|Bridge.*|Pre-Chorus.*|Pre Chorus.*|Outro.*|Instrumental.*|Tag.*|Interlude.*|Solo.*|Ending.*)\]$/i);
 
           if (curlyMatch || standaloneSectionMatch) {
             if (inSection) htmlParts.push('</div>');
-            const title = (curlyMatch ? curlyMatch[1] : standaloneSectionMatch[1])
-              .replace(/^comment:\s*/i, '')
-              .trim();
+            const title = (curlyMatch ? curlyMatch[1] : standaloneSectionMatch[1]).replace(/^comment:\s*/i, '').trim();
             const colorMeta = getSectionColorMeta(title);
             const secId = `chart-sec-${sections.length}`;
             sections.push({ id: secId, title, hex: colorMeta.hex });
@@ -1751,7 +1970,8 @@ You laid [Bb]down Your life, that I would [Eb]be set free
             }
             const rawChord = match[1].trim();
             const transposed = transposeChordSymbol(rawChord, semitones, useFlats);
-            segments.push({ chord: transposed, lyric: '' });
+            const displayChord = useNashville ? chordToNashville(transposed, keyCenter) : transposed;
+            segments.push({ chord: displayChord, realChord: transposed, lyric: '' });
             lastIndex = regex.lastIndex;
           }
 
@@ -1771,10 +1991,12 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           let lineHtml = '<div class="chord-line">';
           for (const seg of segments) {
             const safeChord = escapeHtml(seg.chord);
+            const safeRealChord = escapeHtml(seg.realChord || seg.chord);
             const safeLyric = seg.lyric === '' ? '&nbsp;' : escapeHtml(seg.lyric);
+            const dataAttr = safeRealChord ? `data-chord="${safeRealChord}" title="Tap to view ${safeRealChord} guitar & piano diagram"` : '';
             lineHtml += `
               <span class="chord-segment">
-                <span class="chord-symbol" style="${chordColorStyle}">${safeChord}</span>
+                <span class="chord-symbol" ${dataAttr} style="${chordColorStyle}">${safeChord}</span>
                 <span class="lyric-text ${lyricColorClass}">${safeLyric}</span>
               </span>`;
           }
@@ -1786,142 +2008,57 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         return { html: htmlParts.join(''), sections };
       }
 
-      // Standardize chord casing (e.g., AM7 -> Am7, CSUS4 -> Csus4, d/f# -> D/F#)
-      function normalizeChordSymbol(rawChord) {
-        return rawChord.replace(
-          /^([a-gA-G][#b]?)([a-zA-Z0-9]*)(?:\/([a-gA-G][#b]?))?$/,
-          (_, root, suffix, bass) => {
-            const cleanRoot = root.charAt(0).toUpperCase() + (root.slice(1) || '').toLowerCase();
-            let cleanSuffix = (suffix || '').toLowerCase();
-            cleanSuffix = cleanSuffix.replace(/^maj/, 'maj').replace(/^min/, 'm');
-            const cleanBass = bass
-              ? '/' + bass.charAt(0).toUpperCase() + (bass.slice(1) || '').toLowerCase()
-              : '';
-            return `${cleanRoot}${cleanSuffix}${cleanBass}`;
-          }
-        );
-      }
-
-      // Fix ALL CAPS or all-lowercase lyrics while preserving inline [Chords] and proper nouns
-      function normalizeChordProLineCapitalization(line) {
-        if (!line || !line.trim()) return line;
-        const trimmed = line.trim();
-        if (/^\{.+\}$/.test(trimmed)) return line;
-
-        const tokens = [];
-        let plainLyrics = '';
-        const regex = /\[([^\]]+)\]/g;
-        let lastIdx = 0;
-        let match;
-
-        while ((match = regex.exec(line)) !== null) {
-          const textPart = line.slice(lastIdx, match.index);
-          tokens.push({ type: 'text', value: textPart });
-          plainLyrics += textPart;
-          tokens.push({ type: 'chord', value: normalizeChordSymbol(match[1].trim()) });
-          lastIdx = regex.lastIndex;
-        }
-        const tail = line.slice(lastIdx);
-        tokens.push({ type: 'text', value: tail });
-        plainLyrics += tail;
-
-        const lettersOnly = plainLyrics.replace(/[^a-zA-Z]/g, '');
-        if (!lettersOnly) {
-          return tokens.map((t) => (t.type === 'chord' ? `[${t.value}]` : t.value)).join('');
-        }
-
-        const upperCount = (lettersOnly.match(/[A-Z]/g) || []).length;
-        const lowerCount = (lettersOnly.match(/[a-z]/g) || []).length;
-        const isAllCaps = lettersOnly.length >= 3 && upperCount / lettersOnly.length > 0.75;
-        const isAllLower = lettersOnly.length >= 3 && lowerCount === lettersOnly.length;
-
-        let fullText = plainLyrics;
-        if (isAllCaps || isAllLower) {
-          fullText = fullText.toLowerCase();
-        }
-
-        // Capitalize first letter of line & after sentence punctuation
-        fullText = fullText.replace(/^(\s*)([a-z])/, (_, ws, ch) => ws + ch.toUpperCase());
-        fullText = fullText.replace(/([.!?]\s+)([a-z])/g, (_, punct, ch) => punct + ch.toUpperCase());
-
-        // Capitalize pronoun "I" & contractions (I'm, I've, I'll, I'd)
-        fullText = fullText.replace(/\bi(?=('m|'ve|'ll|'d|\b))/g, 'I');
-
-        // Capitalize common worship/spiritual proper nouns
-        const properNouns = [
-          'god', 'jesus', 'christ', 'lord', 'savior', 'saviour',
-          'holy spirit', 'spirit', 'almighty', 'emmanuel', 'immanuel',
-          'jehovah', 'yahweh', 'messiah', 'hallelujah', 'amen', 'king of kings'
-        ];
-        properNouns.forEach((noun) => {
-          const rx = new RegExp(`\\b${noun}\\b`, 'gi');
-          fullText = fullText.replace(rx, (m) =>
-            m.split(' ').map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ')
-          );
-        });
-
-        let cursor = 0;
-        return tokens.map((t) => {
-          if (t.type === 'chord') return `[${t.value}]`;
-          const slice = fullText.slice(cursor, cursor + t.value.length);
-          cursor += t.value.length;
-          return slice;
-        }).join('');
-      }
-
-      // Convert Plain Chords-Over-Lyrics into ChordPro with {Section} wrapping & auto-capitalization
+      // Helper: Auto-Format Capitalization, Wrap {Sections}, and Merge Chords Above Lyrics
       function convertPlainToChordPro(text) {
-        const lines = (text || '').split(/\r?\n/);
+        const lines = text.split(/\r?\n/);
         const output = [];
         const chordTokenRegex = /^[A-Ga-g][#b]?(m|maj|min|dim|aug|sus|add)?[0-9]*(\/[A-Ga-g][#b]?)?$/;
-        const sectionHeaderRegex = /^[\[\(\{]?\s*(intro|verse|pre-?chorus|chorus|refrain|bridge|outro|instrumental|interlude|tag|solo|ending|turnaround|vamp)(?:\s*\d+|\s*[a-zA-Z0-9#-]*)?\s*[\]\)\}:-]*$/i;
+        const sectionHeaderRegex = /^[\[\({]?\s*(intro|verse|pre[-\s]?chorus|chorus|bridge|outro|instrumental|interlude|tag|vamp|turnaround|solo|ending|refrain)(\s*[0-9a-zA-Z#]*)?\s*[\]\)}:]?$/i;
+
+        function formatSectionLabel(str) {
+          const clean = str.trim().replace(/^[\[\({]+|[\]\)}:\s]+$/g, '');
+          return clean.replace(/\b([a-zA-Z])/g, (ch) => ch.toUpperCase());
+        }
+
+        function isSectionLine(str) {
+          const trimmed = str.trim();
+          if (!trimmed || trimmed.length > 32) return false;
+          return sectionHeaderRegex.test(trimmed);
+        }
 
         function isChordLine(str) {
+          if (isSectionLine(str)) return false;
           const tokens = str.trim().split(/\s+/).filter(Boolean);
           if (tokens.length === 0) return false;
           let chordCount = 0;
           for (const t of tokens) {
-            const clean = t.replace(/[()|[\]]/g, '');
+            const clean = t.replace(/[()|]/g, '');
             if (chordTokenRegex.test(clean)) chordCount++;
           }
           return chordCount / tokens.length >= 0.65;
         }
 
-        function formatSectionTitle(rawLine) {
-          const cleaned = rawLine.trim().replace(/^[\[\(\{]+|[\]\)\}:-]+$/g, '').trim();
-          return cleaned
-            .split(/\s+/)
-            .map((word) =>
-              word
-                .split('-')
-                .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
-                .join('-')
-            )
-            .join(' ');
-        }
-
         for (let i = 0; i < lines.length; i++) {
           const current = lines[i];
-          const trimmed = current.trim();
           const next = lines[i + 1];
 
-          if (!trimmed) {
-            output.push('');
+          if (isSectionLine(current)) {
+            output.push(`{${formatSectionLabel(current)}}`);
             continue;
           }
 
-          if (sectionHeaderRegex.test(trimmed)) {
-            output.push(`{${formatSectionTitle(trimmed)}}`);
-            continue;
-          }
-
-          if (isChordLine(current) && next !== undefined && next.trim().length > 0 && !isChordLine(next) && !sectionHeaderRegex.test(next.trim())) {
+          if (
+            isChordLine(current) &&
+            next !== undefined &&
+            next.trim().length > 0 &&
+            !isChordLine(next) &&
+            !isSectionLine(next)
+          ) {
             const chords = [];
             const wordRegex = /\S+/g;
             let m;
             while ((m = wordRegex.exec(current)) !== null) {
-              const rawTok = m[0].replace(/^\[|\]$/g, '');
-              chords.push({ index: m.index, chord: normalizeChordSymbol(rawTok) });
+              chords.push({ index: m.index, chord: normalizeChordSymbol(m[0]) });
             }
 
             let merged = next;
@@ -1933,17 +2070,16 @@ You laid [Bb]down Your life, that I would [Eb]be set free
                 merged = merged.slice(0, index) + `[${chord}]` + merged.slice(index);
               }
             }
-            output.push(normalizeChordProLineCapitalization(merged));
+            output.push(normalizeLyricCapitalization(merged));
             i++;
           } else if (isChordLine(current)) {
             const bracketed = current.replace(/\S+/g, (tok) => {
-              const clean = tok.replace(/^\[|\]$/g, '');
-              if (clean === '|' || clean === '/') return clean;
-              return `[${normalizeChordSymbol(clean)}]`;
+              const clean = tok.replace(/[()|]/g, '');
+              return chordTokenRegex.test(clean) ? `[${normalizeChordSymbol(tok)}]` : tok;
             });
             output.push(bracketed);
           } else {
-            output.push(normalizeChordProLineCapitalization(current));
+            output.push(normalizeLyricCapitalization(current));
           }
         }
         return output.join('\n');
@@ -1962,50 +2098,7 @@ You laid [Bb]down Your life, that I would [Eb]be set free
       }
 
       // =========================================================================
-      // 7. SIDEBAR & TOOLBAR ADAPTIVE LAYOUT
-      // =========================================================================
-      function updateToolbarLayout() {
-        const ribbon = document.getElementById('stage-control-ribbon');
-        const leftGrp = document.getElementById('toolbar-left-group');
-        const rightGrp = document.getElementById('toolbar-right-group');
-        if (!ribbon || !leftGrp || !rightGrp) return;
-
-        // When sidebar is open on tablet widths (< 1280px), stack toolbar into 2 clean rows so Commit Key & Scroll never collide
-        const isTabletConstrained = state.sidebarOpen && window.innerWidth >= 768 && window.innerWidth < 1280;
-        if (isTabletConstrained) {
-          ribbon.classList.remove('lg:flex-row', 'lg:items-center', 'lg:justify-between');
-          leftGrp.classList.remove('lg:justify-start', 'lg:w-auto');
-          rightGrp.classList.remove('lg:justify-end', 'lg:w-auto');
-        } else {
-          ribbon.classList.add('lg:flex-row', 'lg:items-center', 'lg:justify-between');
-          leftGrp.classList.add('lg:justify-start', 'lg:w-auto');
-          rightGrp.classList.add('lg:justify-end', 'lg:w-auto');
-        }
-      }
-
-      function setSidebarOpen(open) {
-        state.sidebarOpen = open;
-        const sb = document.getElementById('left-sidebar');
-        const backdrop = document.getElementById('sidebar-backdrop');
-        if (!sb) return;
-        if (open) {
-          sb.classList.remove('hidden', '-translate-x-full');
-          sb.classList.add('flex');
-          if (backdrop && window.innerWidth < 768) {
-            backdrop.classList.remove('hidden');
-          }
-        } else {
-          sb.classList.add('hidden');
-          sb.classList.remove('flex');
-          if (backdrop) backdrop.classList.add('hidden');
-        }
-        updateToolbarLayout();
-      }
-
-      window.addEventListener('resize', updateToolbarLayout);
-
-      // =========================================================================
-      // 8. UI RENDERING & CHARTBUILDER DUAL SHEET STYLING
+      // 7. UI RENDERING & CHARTBUILDER DUAL SHEET STYLING
       // =========================================================================
       function getActiveSong() {
         return state.songs.find((s) => s.id === state.activeSongId) || state.songs[0];
@@ -2037,7 +2130,9 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         const sheet = document.getElementById('chart-paper-sheet');
         const headerCard = document.getElementById('chart-header-card');
         const artistEl = document.getElementById('chart-song-artist');
+        const bpmGroup = document.getElementById('chart-bpm-control-group');
         const bpmBadge = document.getElementById('chart-meta-bpm-badge');
+        const tapBtn = document.getElementById('tap-tempo-btn');
         const timeBadge = document.getElementById('chart-meta-time-badge');
         const notesBox = document.getElementById('chart-song-notes-box');
         const notesText = document.getElementById('chart-song-notes');
@@ -2049,7 +2144,9 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           sheet.className = 'max-w-5xl mx-auto rounded-2xl bg-[#12151A] text-[#F1F5F9] border border-[#2F3540] shadow-2xl px-4 sm:px-8 lg:px-12 py-5 sm:py-8 mb-20 transition-colors duration-300';
           headerCard.className = 'mb-5 pb-4 border-b border-[#2F3540] flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4';
           artistEl.className = 'text-xs sm:text-base text-[#94A3B8] font-semibold mt-0.5';
-          bpmBadge.className = 'px-2.5 py-1 rounded-md bg-[#1E2229] border border-[#2F3540] text-[#F8FAFC] font-mono font-bold text-xs flex items-center gap-1.5';
+          if (bpmGroup) bpmGroup.className = 'inline-flex items-center rounded-md bg-[#1E2229] border border-[#2F3540] overflow-hidden';
+          bpmBadge.className = 'px-2.5 py-1 text-[#F8FAFC] hover:bg-[#262B33] font-mono font-bold text-xs flex items-center gap-1.5 transition cursor-pointer';
+          if (tapBtn) tapBtn.className = 'px-2 py-1 border-l border-[#2F3540] text-[10px] font-extrabold uppercase tracking-wider text-[#00AEEF] hover:bg-[#00AEEF]/15 transition cursor-pointer';
           timeBadge.className = 'px-2.5 py-1 rounded-md bg-[#1E2229] border border-[#2F3540] text-[#F8FAFC] font-mono font-bold text-xs';
           notesBox.className = 'bg-[#1E2229] border border-[#2F3540] rounded-xl px-3.5 py-2 max-w-md';
           notesText.className = 'text-xs text-[#94A3B8] leading-relaxed font-medium';
@@ -2060,7 +2157,9 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           sheet.className = 'max-w-5xl mx-auto rounded-2xl bg-white text-[#0F172A] border border-slate-300/90 shadow-2xl px-4 sm:px-8 lg:px-12 py-5 sm:py-8 mb-20 transition-colors duration-300';
           headerCard.className = 'mb-5 pb-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4';
           artistEl.className = 'text-xs sm:text-base text-slate-500 font-semibold mt-0.5';
-          bpmBadge.className = 'px-2.5 py-1 rounded-md bg-slate-100 border border-slate-300 text-slate-800 font-mono font-bold text-xs flex items-center gap-1.5';
+          if (bpmGroup) bpmGroup.className = 'inline-flex items-center rounded-md bg-slate-100 border border-slate-300 overflow-hidden';
+          bpmBadge.className = 'px-2.5 py-1 text-slate-800 hover:bg-slate-200/70 font-mono font-bold text-xs flex items-center gap-1.5 transition cursor-pointer';
+          if (tapBtn) tapBtn.className = 'px-2 py-1 border-l border-slate-300 text-[10px] font-extrabold uppercase tracking-wider text-[#0088CC] hover:bg-[#00AEEF]/15 transition cursor-pointer';
           timeBadge.className = 'px-2.5 py-1 rounded-md bg-slate-100 border border-slate-300 text-slate-800 font-mono font-bold text-xs';
           notesBox.className = 'bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 max-w-md';
           notesText.className = 'text-xs text-slate-600 leading-relaxed font-medium';
@@ -2203,9 +2302,6 @@ You laid [Bb]down Your life, that I would [Eb]be set free
             selectSong(btn.dataset.playSong);
             saveState();
             renderAll();
-            if (window.innerWidth < 768) {
-              setSidebarOpen(false);
-            }
           });
         });
 
@@ -2283,7 +2379,10 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         document.getElementById('display-transpose-offset').textContent = `(${offsetSign})`;
         document.getElementById('capo-select').value = String(state.capo);
 
-        document.getElementById('chart-meta-key-badge').textContent = `KEY: ${soundingKey}`;
+        document.getElementById('chart-meta-key-badge').textContent = state.nashvilleMode
+          ? `KEY: ${soundingKey} (NNS)`
+          : `KEY: ${soundingKey}`;
+
         const capoBadge = document.getElementById('chart-meta-capo-badge');
         if (state.capo > 0) {
           capoBadge.classList.remove('hidden');
@@ -2317,11 +2416,33 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         }
 
         const effectiveSemitones = state.transpose - state.capo;
-        const parsed = parseAndRenderChordPro(song.content, effectiveSemitones, state.preferFlats, isDarkSheet);
+        const parsed = parseAndRenderChordPro(
+          song.content,
+          effectiveSemitones,
+          state.preferFlats,
+          isDarkSheet,
+          shapeKey,
+          state.nashvilleMode
+        );
         const chartContainer = document.getElementById('chord-chart-render');
         chartContainer.style.fontSize = `${state.fontSize}px`;
         chartContainer.classList.toggle('chart-two-col', state.columns === 2);
         chartContainer.innerHTML = parsed.html;
+
+        // Wire tap-to-view Guitar & Piano Chord Diagram popovers
+        chartContainer.querySelectorAll('.chord-symbol[data-chord]').forEach((el) => {
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openChordDiagramModal(el.dataset.chord, shapeKey);
+          });
+        });
+
+        const nnsBtn = document.getElementById('nns-toggle-btn');
+        if (nnsBtn) {
+          nnsBtn.className = state.nashvilleMode
+            ? 'h-9 sm:h-10 px-2.5 sm:px-3 rounded-xl bg-[#00AEEF] text-white border border-[#00AEEF] text-xs font-mono font-extrabold transition shrink-0 flex items-center justify-center shadow-sm'
+            : 'h-9 sm:h-10 px-2.5 sm:px-3 rounded-xl bg-[#1E2229] hover:bg-[#2F3540] border border-[#2F3540] text-xs font-mono font-bold text-[#94A3B8] transition shrink-0 flex items-center justify-center';
+        }
 
         renderSongMapBar(parsed.sections);
 
@@ -2337,7 +2458,7 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         }
 
         container.innerHTML = sections.map((sec) => `
-          <button data-jump-sec="${sec.id}" style="background-color: ${sec.hex};" class="px-2.5 py-1 rounded-md text-white font-extrabold text-[10px] uppercase tracking-wider shadow-sm hover:opacity-90 active:scale-95 transition whitespace-nowrap">
+          <button data-jump-sec="${sec.id}" style="background-color: ${sec.hex};" class="h-7 px-3 rounded-lg text-white font-extrabold text-[11px] uppercase tracking-wider shadow-sm hover:opacity-90 active:scale-95 transition whitespace-nowrap flex items-center">
             ${escapeHtml(sec.title)}
           </button>
         `).join('');
@@ -2362,12 +2483,12 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         const list = getActiveSetlistSongs();
         const idx = list.findIndex((s) => s.id === state.activeSongId);
         const pl = state.playlists.find((p) => p.id === state.activePlaylistId);
-        const currentNum = Math.max(1, idx + 1);
+        const currentPos = Math.max(1, idx + 1);
 
         document.getElementById('setlist-indicator-name').textContent = pl ? pl.name : 'All Songs Library';
-        document.getElementById('setlist-indicator-pos').textContent = `Song ${currentNum} of ${list.length}`;
+        document.getElementById('setlist-indicator-pos').textContent = `Song ${currentPos} of ${list.length}`;
         const compactEl = document.getElementById('setlist-indicator-compact');
-        if (compactEl) compactEl.textContent = `${currentNum}/${list.length}`;
+        if (compactEl) compactEl.textContent = `${currentPos}/${list.length}`;
 
         const nextSong = idx >= 0 && idx < list.length - 1 ? list[idx + 1] : list[0];
         if (nextSong && list.length > 1) {
@@ -2384,6 +2505,9 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         document.getElementById('chart-scroll-container').scrollTo({ top: 0, behavior: 'smooth' });
         saveState();
         renderAll();
+        if (state.metronomeActive) {
+          toggleMetronome(true);
+        }
       }
 
       function stepSong(direction) {
@@ -2395,7 +2519,7 @@ You laid [Bb]down Your life, that I would [Eb]be set free
       }
 
       // =========================================================================
-      // 9. AUTO-SCROLL ENGINE
+      // 8. AUTO-SCROLL ENGINE
       // =========================================================================
       function toggleAutoScroll(forceState) {
         state.autoScroll = typeof forceState === 'boolean' ? forceState : !state.autoScroll;
@@ -2406,13 +2530,13 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         if (state.autoScroll) {
           btn.classList.add('ring-2', 'ring-[#00AEEF]');
           icon.setAttribute('data-lucide', 'pause');
-          stageBtn.innerHTML = '<i data-lucide="pause" class="w-3.5 h-3.5"></i> Pause';
+          stageBtn.innerHTML = '<i data-lucide="pause" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Pause Scroll</span><span class="sm:hidden">Pause</span>';
           lastScrollTimestamp = performance.now();
           autoScrollRafId = requestAnimationFrame(autoScrollStep);
         } else {
           btn.classList.remove('ring-2', 'ring-[#00AEEF]');
           icon.setAttribute('data-lucide', 'play');
-          stageBtn.innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i> Auto-Scroll';
+          stageBtn.innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Auto-Scroll</span><span class="sm:hidden">Scroll</span>';
           if (autoScrollRafId) cancelAnimationFrame(autoScrollRafId);
         }
         if (window.lucide) window.lucide.createIcons();
@@ -2434,85 +2558,171 @@ You laid [Bb]down Your life, that I would [Eb]be set free
       }
 
       // =========================================================================
-      // 10. M-VAVE CHOCOLATE, WEB MIDI, BLE-MIDI & BLUETOOTH HID INTEGRATION
+      // 9. M-VAVE CHOCOLATE: BLUETOOTH BLE-MIDI, WEB MIDI & KEYBOARD HID
       // =========================================================================
-      let bleMidiDevice = null;
+      const BLE_MIDI_SERVICE_UUID = '03b80e5a-ede8-4b33-a751-6ce34ec4c700';
+      const BLE_MIDI_CHAR_UUID = '7772e5db-3868-4112-a1a9-f2669d106bf3';
+      let connectedBleDevice = null;
 
-      function updateMidiStatusBadge(mode, customText) {
+      function parseBleMidiPacket(dataView) {
+        if (!dataView || dataView.byteLength < 3) return;
+        const bytes = new Uint8Array(dataView.buffer, dataView.byteOffset, dataView.byteLength);
+        let i = 1;
+        let runningStatus = 0;
+
+        while (i < bytes.length) {
+          if ((bytes[i] & 0x80) !== 0) {
+            if (i + 1 < bytes.length && (bytes[i + 1] & 0x80) !== 0) {
+              i++;
+              runningStatus = bytes[i];
+              i++;
+            } else {
+              i++;
+              continue;
+            }
+          }
+
+          if (!runningStatus) break;
+          const cmd = runningStatus & 0xf0;
+          if (cmd === 0xc0 || cmd === 0xd0) {
+            if (i < bytes.length) {
+              handleIncomingMidiMessage({ data: [runningStatus, bytes[i], 0] });
+              i += 1;
+            } else {
+              break;
+            }
+          } else {
+            if (i + 1 < bytes.length) {
+              handleIncomingMidiMessage({ data: [runningStatus, bytes[i], bytes[i + 1]] });
+              i += 2;
+            } else {
+              break;
+            }
+          }
+        }
+      }
+
+      async function connectBluetoothMIDI() {
         const dot = document.getElementById('midi-status-dot');
         const label = document.getElementById('midi-status-label');
-        if (!dot || !label) return;
+        const listEl = document.getElementById('midi-devices-list');
 
-        if (mode === 'connected') {
+        if (!navigator.bluetooth) {
+          showToast('Web Bluetooth not supported here. Use Bluetooth Keyboard B (HID) mode!', 'amber');
+          return;
+        }
+
+        try {
+          showToast('Searching for M-VAVE BLE-MIDI pedal...', 'cyan');
+          const device = await navigator.bluetooth.requestDevice({
+            filters: [{ services: [BLE_MIDI_SERVICE_UUID] }],
+            optionalServices: [BLE_MIDI_SERVICE_UUID]
+          });
+
+          const server = await device.gatt.connect();
+          const service = await server.getPrimaryService(BLE_MIDI_SERVICE_UUID);
+          const characteristic = await service.getCharacteristic(BLE_MIDI_CHAR_UUID);
+
+          await characteristic.startNotifications();
+          characteristic.addEventListener('characteristicvaluechanged', (event) => {
+            parseBleMidiPacket(event.target.value);
+          });
+
+          connectedBleDevice = device;
           dot.className = 'w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#10B981] shrink-0';
-          label.textContent = customText || 'BT Connected';
-          label.className = 'inline text-[11px] sm:text-xs font-extrabold text-emerald-300';
-        } else {
-          dot.className = 'w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#00AEEF] shrink-0';
-          label.textContent = customText || 'Pedal Ready';
-          label.className = 'inline text-[11px] sm:text-xs font-bold text-[#F8FAFC]';
+          label.textContent = 'BT Connected';
+          listEl.innerHTML = `
+            <div class="flex items-center justify-between bg-emerald-500/15 border border-emerald-500/40 px-2.5 py-1.5 rounded-lg">
+              <span class="font-bold text-emerald-300">BLE: ${escapeHtml(device.name || 'M-VAVE Chocolate')}</span>
+              <span class="text-[10px] uppercase font-mono text-emerald-300">Connected</span>
+            </div>
+          `;
+          logMidiEvent(`BLE Connected: ${device.name || 'M-VAVE'}`);
+          showToast(`Connected to ${device.name || 'M-VAVE Pedal'}!`, 'cyan');
+
+          device.addEventListener('gattserverdisconnected', () => {
+            connectedBleDevice = null;
+            dot.className = 'w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#00AEEF] shrink-0';
+            label.textContent = 'Pedal Ready';
+            showToast('BLE-MIDI Pedal disconnected', 'amber');
+          });
+        } catch (err) {
+          if (err && err.name !== 'NotFoundError') {
+            showToast('BLE-MIDI pairing cancelled or device paired in OS Bluetooth.', 'amber');
+          }
+        }
+      }
+
+      function setHidConnectedStatus(deviceLabel = 'BT Keyboard B') {
+        state.hidPedalConnected = true;
+        const dot = document.getElementById('midi-status-dot');
+        const label = document.getElementById('midi-status-label');
+        const listEl = document.getElementById('midi-devices-list');
+
+        if (dot) {
+          dot.className = 'w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#10B981] shrink-0';
+        }
+        if (label) {
+          label.textContent = 'BT Connected';
+        }
+        if (listEl && !connectedBleDevice) {
+          listEl.innerHTML = `
+            <div class="flex items-center justify-between bg-emerald-500/15 border border-emerald-500/40 px-2.5 py-1.5 rounded-lg">
+              <span class="font-bold text-emerald-300">${escapeHtml(deviceLabel)} (HID)</span>
+              <span class="text-[10px] uppercase font-mono text-emerald-300">Connected</span>
+            </div>
+          `;
         }
       }
 
       function initWebMIDI() {
+        const dot = document.getElementById('midi-status-dot');
+        const label = document.getElementById('midi-status-label');
         const listEl = document.getElementById('midi-devices-list');
 
+        if (connectedBleDevice && connectedBleDevice.gatt && connectedBleDevice.gatt.connected) {
+          return;
+        }
+
         if (!navigator.requestMIDIAccess) {
-          updateMidiStatusBadge(state.hidPedalConnected ? 'connected' : 'ready', state.hidPedalConnected ? 'BT Connected' : 'Pedal Ready');
-          listEl.innerHTML = `
-            <div class="text-emerald-300 font-semibold">Bluetooth Keyboard B (HID) Listener Active</div>
-            <div class="text-[#94A3B8]">Pair your M-VAVE Chocolate in Keyboard B mode via tablet Bluetooth and press any footswitch.</div>
-          `;
+          if (state.hidPedalConnected) {
+            setHidConnectedStatus('BT Keyboard B');
+          } else {
+            dot.className = 'w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#00AEEF] shrink-0';
+            label.textContent = 'BT / HID Ready';
+            listEl.innerHTML = `
+              <div class="text-[#F8FAFC] font-semibold">Bluetooth Keyboard B (HID) &amp; Virtual Pedals Ready</div>
+              <div class="text-[#94A3B8] text-[11px]">Press any switch on your paired M-VAVE Chocolate to auto-connect.</div>
+            `;
+          }
           return;
         }
 
         navigator.requestMIDIAccess({ sysex: false }).then(
           (midiAccess) => {
             function updateDevices() {
+              if (connectedBleDevice && connectedBleDevice.gatt && connectedBleDevice.gatt.connected) return;
               const inputs = Array.from(midiAccess.inputs.values());
-              const hasBle = Boolean(bleMidiDevice && bleMidiDevice.gatt && bleMidiDevice.gatt.connected);
-              const totalConnected = inputs.length + (hasBle ? 1 : 0);
-
-              if (totalConnected === 0 && !state.hidPedalConnected) {
-                updateMidiStatusBadge('ready', 'Pedal Ready');
-                listEl.innerHTML = `
-                  <div class="text-[#F8FAFC]">Bluetooth Keyboard B (HID) &amp; BLE-MIDI Ready.</div>
-                  <div class="text-[#94A3B8] text-[11px]">Press any switch on your paired M-VAVE Chocolate, or tap <strong>Pair BLE-MIDI</strong> above.</div>
-                `;
-              } else {
-                const badgeText = hasBle
-                  ? 'BT Connected'
-                  : inputs.length > 0
-                    ? `MIDI (${inputs.length})`
-                    : 'BT Connected';
-                updateMidiStatusBadge('connected', badgeText);
-
-                const items = [];
+              if (inputs.length === 0) {
                 if (state.hidPedalConnected) {
-                  items.push(`
-                    <div class="flex items-center justify-between bg-emerald-500/15 border border-emerald-500/40 px-2.5 py-1.5 rounded-lg">
-                      <span class="font-bold text-emerald-300">M-VAVE Bluetooth Keyboard B (HID)</span>
-                      <span class="text-[10px] uppercase font-mono text-emerald-300">Connected</span>
-                    </div>
-                  `);
+                  setHidConnectedStatus('BT Keyboard B');
+                } else {
+                  dot.className = 'w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#00AEEF] shrink-0';
+                  label.textContent = 'Pedal Ready';
+                  listEl.innerHTML = `
+                    <div class="text-[#F8FAFC]">Ready for Bluetooth Keyboard B (HID) or BLE-MIDI.</div>
+                    <div class="text-[#94A3B8] text-[11px]">Press any switch on your paired M-VAVE pedal, or tap <strong>Pair BLE-MIDI</strong> above.</div>
+                  `;
                 }
-                if (hasBle) {
-                  items.push(`
-                    <div class="flex items-center justify-between bg-emerald-500/15 border border-emerald-500/40 px-2.5 py-1.5 rounded-lg">
-                      <span class="font-bold text-emerald-300">${escapeHtml(bleMidiDevice.name || 'M-VAVE BLE-MIDI')}</span>
-                      <span class="text-[10px] uppercase font-mono text-emerald-300">Connected</span>
-                    </div>
-                  `);
-                }
-                inputs.forEach((inp) => {
-                  items.push(`
-                    <div class="flex items-center justify-between bg-[#00AEEF]/15 border border-[#00AEEF]/40 px-2.5 py-1.5 rounded-lg">
-                      <span class="font-bold text-[#00AEEF]">${escapeHtml(inp.name || 'MIDI Controller')}</span>
-                      <span class="text-[10px] uppercase font-mono text-[#00AEEF]">Connected</span>
-                    </div>
-                  `);
-                });
-                listEl.innerHTML = items.join('');
+              } else {
+                dot.className = 'w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#10B981] shrink-0';
+                label.textContent = `MIDI Connected (${inputs.length})`;
+                listEl.innerHTML = inputs.map((inp) => `
+                  <div class="flex items-center justify-between bg-emerald-500/15 border border-emerald-500/40 px-2.5 py-1.5 rounded-lg">
+                    <span class="font-bold text-emerald-300">${escapeHtml(inp.name || 'MIDI Controller')}</span>
+                    <span class="text-[10px] uppercase font-mono text-emerald-300">Connected</span>
+                  </div>
+                `).join('');
               }
 
               inputs.forEach((input) => {
@@ -2524,77 +2734,27 @@ You laid [Bb]down Your life, that I would [Eb]be set free
             midiAccess.onstatechange = updateDevices;
           },
           () => {
-            updateMidiStatusBadge(state.hidPedalConnected ? 'connected' : 'ready', state.hidPedalConnected ? 'BT Connected' : 'Pedal Ready');
-            listEl.innerHTML = `<div class="text-emerald-300">Bluetooth Keyboard B (HID) Listener Active. Press any switch on your paired pedal!</div>`;
+            if (state.hidPedalConnected) {
+              setHidConnectedStatus('BT Keyboard B');
+            } else {
+              dot.className = 'w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#00AEEF] shrink-0';
+              label.textContent = 'BT / HID Ready';
+              listEl.innerHTML = `<div class="text-[#F8FAFC]">Bluetooth Keyboard B (HID) &amp; Virtual Pedalboard active. Press any pedal switch to auto-connect.</div>`;
+            }
           }
         );
       }
 
-      // Direct Web Bluetooth BLE-MIDI Connection (for M-VAVE Chocolate on Android/Chrome)
-      async function connectBluetoothMIDI() {
-        const BLE_MIDI_SERVICE = '03b80e5a-ede8-4b33-a751-6ce34ec4c700';
-        const BLE_MIDI_CHAR    = '7772e5db-3868-4112-a1a9-f2669d106bf3';
-
-        if (!navigator.bluetooth) {
-          showToast('Use M-VAVE Keyboard B Mode via tablet Bluetooth settings!', 'amber');
-          return;
-        }
-
-        try {
-          showToast('Scanning for M-VAVE BLE-MIDI pedal...', 'cyan');
-          const device = await navigator.bluetooth.requestDevice({
-            filters: [{ services: [BLE_MIDI_SERVICE] }],
-            optionalServices: [BLE_MIDI_SERVICE]
-          });
-
-          bleMidiDevice = device;
-          const server = await device.gatt.connect();
-          const service = await server.getPrimaryService(BLE_MIDI_SERVICE);
-          const characteristic = await service.getCharacteristic(BLE_MIDI_CHAR);
-
-          await characteristic.startNotifications();
-          characteristic.addEventListener('characteristicvaluechanged', (event) => {
-            const view = event.target.value;
-            const bytes = [];
-            for (let i = 0; i < view.byteLength; i++) {
-              bytes.push(view.getUint8(i));
-            }
-            for (let i = 2; i < bytes.length; i++) {
-              const b = bytes[i];
-              if (b >= 0x80 && b < 0xf0) {
-                const status = b;
-                const d1 = bytes[i + 1] !== undefined ? bytes[i + 1] : 0;
-                const d2 = bytes[i + 2] !== undefined ? bytes[i + 2] : 0;
-                handleIncomingMidiMessage({ data: [status, d1, d2] });
-              }
-            }
-          });
-
-          device.addEventListener('gattserverdisconnected', () => {
-            bleMidiDevice = null;
-            updateMidiStatusBadge(state.hidPedalConnected ? 'connected' : 'ready', state.hidPedalConnected ? 'BT Connected' : 'Pedal Ready');
-            showToast('BLE-MIDI Pedal disconnected', 'amber');
-          });
-
-          updateMidiStatusBadge('connected', 'BT Connected');
-          initWebMIDI();
-          showToast(`Connected to ${device.name || 'M-VAVE BLE-MIDI'}!`, 'cyan');
-        } catch (err) {
-          if (err && err.name !== 'NotFoundError') {
-            showToast(`BLE-MIDI notice: ${err.message}`, 'amber');
-          }
-        }
-      }
-
       function logMidiEvent(msg) {
         const logBox = document.getElementById('midi-live-log');
-        if (!logBox) return;
-        const entry = document.createElement('div');
-        const time = new Date().toLocaleTimeString([], { hour12: false, minute: '2-digit', second: '2-digit' });
-        entry.innerHTML = `<span class="text-[#94A3B8]">[${time}]</span> <span class="text-[#00AEEF]">${escapeHtml(msg)}</span>`;
-        logBox.prepend(entry);
-        while (logBox.children.length > 25) {
-          logBox.removeChild(logBox.lastChild);
+        if (logBox) {
+          const entry = document.createElement('div');
+          const time = new Date().toLocaleTimeString([], { hour12: false, minute: '2-digit', second: '2-digit' });
+          entry.innerHTML = `<span class="text-[#94A3B8]">[${time}]</span> <span class="text-[#00AEEF]">${escapeHtml(msg)}</span>`;
+          logBox.prepend(entry);
+          while (logBox.children.length > 25) {
+            logBox.removeChild(logBox.lastChild);
+          }
         }
       }
 
@@ -2649,10 +2809,9 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           if (binding) {
             binding.keyCode = e.code;
             state.learningSwitchId = null;
-            state.hidPedalConnected = true;
-            updateMidiStatusBadge('connected', 'BT Connected');
             saveState();
             renderMidiMappingTable();
+            setHidConnectedStatus('BT Keyboard B');
             showToast(`Bound ${binding.label} HID Key to ${e.code}`, 'cyan');
           }
           return;
@@ -2661,12 +2820,8 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         const matched = state.midiBindings.find((b) => b.keyCode === e.code);
         if (matched) {
           e.preventDefault();
-          if (!state.hidPedalConnected) {
-            state.hidPedalConnected = true;
-            updateMidiStatusBadge('connected', 'BT Connected');
-            initWebMIDI();
-          }
-          logMidiEvent(`HID Key: ${e.code}`);
+          setHidConnectedStatus('BT Keyboard B');
+          logMidiEvent(`BT HID Key: ${e.code}`);
           triggerPedalSwitch(matched.id);
         }
       });
@@ -2786,7 +2941,7 @@ You laid [Bb]down Your life, that I would [Eb]be set free
       }
 
       // =========================================================================
-      // 11. PDF EXPORT (jsPDF — ChartBuilder Styled) & PDF IMPORT (PDF.js)
+      // 10. PDF EXPORT (jsPDF — ChartBuilder Styled) & PDF IMPORT (PDF.js)
       // =========================================================================
       function exportSingleSongPDF(song) {
         if (!window.jspdf) {
@@ -2956,7 +3111,7 @@ You laid [Bb]down Your life, that I would [Eb]be set free
       }
 
       // =========================================================================
-      // 12. SONG EDITOR, TRANSPOSE HELPERS, STAGE MODE & TOASTS
+      // 11. SONG EDITOR, TRANSPOSE HELPERS, STAGE MODE & TOASTS
       // =========================================================================
       function changeTranspose(delta) {
         state.transpose = ((state.transpose + delta + 11) % 23) - 11;
@@ -3012,7 +3167,8 @@ You laid [Bb]down Your life, that I would [Eb]be set free
 
       function updateEditorLivePreview() {
         const raw = document.getElementById('edit-content').value;
-        const parsed = parseAndRenderChordPro(raw, 0, false, false);
+        const keyVal = document.getElementById('edit-key').value || 'G';
+        const parsed = parseAndRenderChordPro(raw, 0, false, false, keyVal, false);
         document.getElementById('editor-live-preview').innerHTML = parsed.html;
       }
 
@@ -3052,6 +3208,340 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           cleanup();
           onConfirm();
         };
+      }
+
+      // =========================================================================
+      // 12A. CHORD DIAGRAMS, WEB AUDIO METRONOME, TAP TEMPO & SETLIST SHARE
+      // =========================================================================
+      const GUITAR_SHAPES = {
+        'C:maj':  { frets: [-1, 3, 2, 0, 1, 0], baseFret: 1 },
+        'C:m':    { frets: [-1, 3, 5, 5, 4, 3], baseFret: 3 },
+        'C:7':    { frets: [-1, 3, 2, 3, 1, 0], baseFret: 1 },
+        'C:maj7': { frets: [-1, 3, 2, 0, 0, 0], baseFret: 1 },
+        'C:m7':   { frets: [-1, 3, 5, 3, 4, 3], baseFret: 3 },
+        'C:sus4': { frets: [-1, 3, 3, 0, 1, 1], baseFret: 1 },
+        'C:add9': { frets: [-1, 3, 2, 0, 3, 0], baseFret: 1 },
+        'D:maj':  { frets: [-1, -1, 0, 2, 3, 2], baseFret: 1 },
+        'D:m':    { frets: [-1, -1, 0, 2, 3, 1], baseFret: 1 },
+        'D:7':    { frets: [-1, -1, 0, 2, 1, 2], baseFret: 1 },
+        'D:maj7': { frets: [-1, -1, 0, 2, 2, 2], baseFret: 1 },
+        'D:m7':   { frets: [-1, -1, 0, 2, 1, 1], baseFret: 1 },
+        'D:sus4': { frets: [-1, -1, 0, 2, 3, 3], baseFret: 1 },
+        'D:add9': { frets: [-1, -1, 0, 2, 3, 0], baseFret: 1 },
+        'E:maj':  { frets: [0, 2, 2, 1, 0, 0], baseFret: 1 },
+        'E:m':    { frets: [0, 2, 2, 0, 0, 0], baseFret: 1 },
+        'E:7':    { frets: [0, 2, 0, 1, 0, 0], baseFret: 1 },
+        'E:maj7': { frets: [0, 2, 1, 1, 0, 0], baseFret: 1 },
+        'E:m7':   { frets: [0, 2, 2, 0, 3, 0], baseFret: 1 },
+        'E:sus4': { frets: [0, 2, 2, 2, 0, 0], baseFret: 1 },
+        'F:maj':  { frets: [1, 3, 3, 2, 1, 1], baseFret: 1 },
+        'F:m':    { frets: [1, 3, 3, 1, 1, 1], baseFret: 1 },
+        'F:7':    { frets: [1, 3, 1, 2, 1, 1], baseFret: 1 },
+        'F:maj7': { frets: [-1, -1, 3, 2, 1, 0], baseFret: 1 },
+        'F:m7':   { frets: [1, 3, 1, 1, 1, 1], baseFret: 1 },
+        'G:maj':  { frets: [3, 2, 0, 0, 3, 3], baseFret: 1 },
+        'G:m':    { frets: [3, 5, 5, 3, 3, 3], baseFret: 3 },
+        'G:7':    { frets: [3, 2, 0, 0, 0, 1], baseFret: 1 },
+        'G:maj7': { frets: [3, 2, 0, 0, 0, 2], baseFret: 1 },
+        'G:m7':   { frets: [3, 5, 3, 3, 3, 3], baseFret: 3 },
+        'G:sus4': { frets: [3, 3, 0, 0, 1, 3], baseFret: 1 },
+        'A:maj':  { frets: [-1, 0, 2, 2, 2, 0], baseFret: 1 },
+        'A:m':    { frets: [-1, 0, 2, 2, 1, 0], baseFret: 1 },
+        'A:7':    { frets: [-1, 0, 2, 0, 2, 0], baseFret: 1 },
+        'A:maj7': { frets: [-1, 0, 2, 1, 2, 0], baseFret: 1 },
+        'A:m7':   { frets: [-1, 0, 2, 0, 1, 0], baseFret: 1 },
+        'A:sus4': { frets: [-1, 0, 2, 2, 3, 0], baseFret: 1 },
+        'B:maj':  { frets: [-1, 2, 4, 4, 4, 2], baseFret: 2 },
+        'B:m':    { frets: [-1, 2, 4, 4, 3, 2], baseFret: 2 },
+        'B:7':    { frets: [-1, 2, 1, 2, 0, 2], baseFret: 1 },
+        'B:m7':   { frets: [-1, 2, 4, 2, 3, 2], baseFret: 2 },
+        'B:sus4': { frets: [-1, 2, 4, 4, 5, 2], baseFret: 2 }
+      };
+
+      function getChordVoicingData(chordSymbol) {
+        const match = (chordSymbol || 'C').match(/^([A-G][#b]?)([^\/]*)(?:\/([A-G][#b]?))?$/);
+        const root = match ? match[1] : 'C';
+        const suffix = (match ? match[2] : '').toLowerCase();
+        const bass = match ? match[3] : null;
+        const rootIdx = NOTE_TO_INDEX[root] ?? 0;
+
+        let intervals = [0, 4, 7];
+        let qKey = 'maj';
+        if (suffix.startsWith('m7') || suffix.startsWith('min7')) {
+          intervals = [0, 3, 7, 10];
+          qKey = 'm7';
+        } else if (suffix.startsWith('maj7')) {
+          intervals = [0, 4, 7, 11];
+          qKey = 'maj7';
+        } else if (suffix.startsWith('m') && !suffix.startsWith('maj')) {
+          intervals = [0, 3, 7];
+          qKey = 'm';
+        } else if (suffix.includes('sus4') || suffix === 'sus') {
+          intervals = [0, 5, 7];
+          qKey = 'sus4';
+        } else if (suffix.includes('sus2') || suffix === '2') {
+          intervals = [0, 2, 7];
+          qKey = 'add9';
+        } else if (suffix.includes('add9') || suffix.includes('9')) {
+          intervals = [0, 4, 7, 14];
+          qKey = 'add9';
+        } else if (suffix.includes('7')) {
+          intervals = [0, 4, 7, 10];
+          qKey = '7';
+        } else if (suffix.includes('dim')) {
+          intervals = [0, 3, 6];
+          qKey = 'm';
+        }
+
+        const noteNames = intervals.map((iv) => SHARP_NOTES[(rootIdx + iv) % 12]);
+        if (bass && !noteNames.includes(bass)) {
+          noteNames.unshift(bass);
+        }
+
+        const pianoKeys = intervals.map((iv) => rootIdx + iv);
+        if (bass && NOTE_TO_INDEX[bass] !== undefined) {
+          pianoKeys.push(NOTE_TO_INDEX[bass]);
+        }
+
+        const sharpRoot = SHARP_NOTES[rootIdx];
+        let guitar = GUITAR_SHAPES[`${sharpRoot}:${qKey}`] || GUITAR_SHAPES[`${sharpRoot}:maj`];
+        if (!guitar) {
+          const fretOffset = rootIdx === 0 ? 8 : rootIdx;
+          const isMinor = qKey === 'm' || qKey === 'm7';
+          const is7 = qKey === '7' || qKey === 'm7';
+          guitar = {
+            frets: [
+              fretOffset,
+              fretOffset + 2,
+              is7 ? fretOffset : fretOffset + 2,
+              isMinor ? fretOffset : fretOffset + 1,
+              fretOffset,
+              fretOffset
+            ],
+            baseFret: fretOffset
+          };
+        }
+
+        return { noteNames, pianoKeys, guitar };
+      }
+
+      function renderGuitarFretboardSVG(guitar) {
+        const { frets, baseFret } = guitar;
+        const width = 180;
+        const height = 135;
+        const startX = 28;
+        const startY = 24;
+        const colW = 24;
+        const rowH = 20;
+
+        let svg = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">`;
+        if (baseFret <= 1) {
+          svg += `<line x1="${startX}" y1="${startY}" x2="${startX + colW * 5}" y2="${startY}" stroke="#F8FAFC" stroke-width="4" />`;
+        } else {
+          svg += `<text x="10" y="${startY + 14}" fill="#00AEEF" font-family="JetBrains Mono, monospace" font-size="11" font-weight="bold">${baseFret}fr</text>`;
+        }
+
+        for (let r = 0; r <= 5; r++) {
+          const y = startY + r * rowH;
+          svg += `<line x1="${startX}" y1="${y}" x2="${startX + colW * 5}" y2="${y}" stroke="#334155" stroke-width="1.5" />`;
+        }
+        for (let s = 0; s < 6; s++) {
+          const x = startX + s * colW;
+          svg += `<line x1="${x}" y1="${startY}" x2="${x}" y2="${startY + rowH * 5}" stroke="#64748B" stroke-width="${1.8 - s * 0.15}" />`;
+          const f = frets[s];
+          if (f === -1) {
+            svg += `<text x="${x}" y="${startY - 7}" text-anchor="middle" fill="#F43F5E" font-family="JetBrains Mono, monospace" font-size="11" font-weight="bold">×</text>`;
+          } else if (f === 0) {
+            svg += `<circle cx="${x}" cy="${startY - 10}" r="4" fill="none" stroke="#10B981" stroke-width="1.8" />`;
+          } else {
+            const relFret = baseFret > 1 ? f - baseFret + 1 : f;
+            const cy = startY + (relFret - 0.5) * rowH;
+            svg += `<circle cx="${x}" cy="${cy}" r="7" fill="#00AEEF" />`;
+          }
+        }
+        svg += `</svg>`;
+        return svg;
+      }
+
+      function renderPianoKeyboardSVG(activeSemitones) {
+        const whiteNotes = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23];
+        const blackNotes = [
+          { semi: 1, pos: 0.65 }, { semi: 3, pos: 1.75 },
+          { semi: 6, pos: 3.65 }, { semi: 8, pos: 4.7 }, { semi: 10, pos: 5.75 },
+          { semi: 13, pos: 7.65 }, { semi: 15, pos: 8.75 },
+          { semi: 18, pos: 10.65 }, { semi: 20, pos: 11.7 }, { semi: 22, pos: 12.75 }
+        ];
+        const wKeyW = 24;
+        const wKeyH = 88;
+        const bKeyW = 15;
+        const bKeyH = 54;
+        const totalW = whiteNotes.length * wKeyW;
+
+        let svg = `<svg width="${totalW}" height="${wKeyH + 4}" viewBox="0 0 ${totalW} ${wKeyH + 4}" xmlns="http://www.w3.org/2000/svg">`;
+        whiteNotes.forEach((semi, i) => {
+          const isActive = activeSemitones.includes(semi);
+          const x = i * wKeyW;
+          svg += `<rect x="${x + 1}" y="2" width="${wKeyW - 2}" height="${wKeyH}" rx="3" fill="${isActive ? '#00AEEF' : '#F8FAFC'}" stroke="#334155" stroke-width="1" />`;
+        });
+        blackNotes.forEach(({ semi, pos }) => {
+          const isActive = activeSemitones.includes(semi);
+          const x = pos * wKeyW;
+          svg += `<rect x="${x}" y="2" width="${bKeyW}" height="${bKeyH}" rx="2.5" fill="${isActive ? '#00AEEF' : '#0F172A'}" stroke="#1E293B" stroke-width="1.2" />`;
+        });
+        svg += `</svg>`;
+        return svg;
+      }
+
+      function openChordDiagramModal(chordSymbol, keyCenter) {
+        const modal = document.getElementById('chord-diagram-modal');
+        if (!modal) return;
+        const data = getChordVoicingData(chordSymbol);
+        const nns = chordToNashville(chordSymbol, keyCenter);
+
+        document.getElementById('chord-modal-symbol').textContent = chordSymbol;
+        document.getElementById('chord-modal-nns').textContent = `Nashville Number: ${nns} (Key of ${keyCenter})`;
+        document.getElementById('chord-modal-notes').textContent = `Chord Tones: ${data.noteNames.join(' - ')}`;
+        document.getElementById('chord-guitar-fret-label').textContent =
+          data.guitar.baseFret > 1 ? `Fret ${data.guitar.baseFret}` : 'Open / 1st Pos';
+        document.getElementById('chord-guitar-svg').innerHTML = renderGuitarFretboardSVG(data.guitar);
+        document.getElementById('chord-piano-svg').innerHTML = renderPianoKeyboardSVG(data.pianoKeys);
+
+        modal.classList.remove('hidden');
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      let metroAudioCtx = null;
+      let metroTimerId = null;
+      let metroBeatIndex = 0;
+      let tapTimestamps = [];
+
+      function playMetronomeClick(isDownbeat) {
+        try {
+          if (!metroAudioCtx) {
+            metroAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          if (metroAudioCtx.state === 'suspended') {
+            metroAudioCtx.resume();
+          }
+          const osc = metroAudioCtx.createOscillator();
+          const gain = metroAudioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(isDownbeat ? 1050 : 760, metroAudioCtx.currentTime);
+          gain.gain.setValueAtTime(isDownbeat ? 0.35 : 0.2, metroAudioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, metroAudioCtx.currentTime + 0.055);
+          osc.connect(gain);
+          gain.connect(metroAudioCtx.destination);
+          osc.start();
+          osc.stop(metroAudioCtx.currentTime + 0.06);
+        } catch (_) {}
+      }
+
+      function updateMetronomeUI() {
+        const headerIcon = document.getElementById('header-metro-icon');
+        const stageIcon = document.getElementById('stage-metro-icon');
+        const group = document.getElementById('chart-bpm-control-group');
+        const stageBtn = document.getElementById('stage-hud-bpm');
+
+        if (headerIcon) {
+          headerIcon.setAttribute('data-lucide', state.metronomeActive ? 'volume-2' : 'volume-x');
+          headerIcon.className = state.metronomeActive ? 'w-3.5 h-3.5 text-[#00AEEF]' : 'w-3.5 h-3.5 text-slate-500';
+        }
+        if (stageIcon) {
+          stageIcon.setAttribute('data-lucide', state.metronomeActive ? 'volume-2' : 'volume-x');
+          stageIcon.className = state.metronomeActive ? 'w-3 h-3 text-[#00AEEF]' : 'w-3 h-3 text-[#94A3B8]';
+        }
+        if (group) {
+          group.classList.toggle('ring-2', state.metronomeActive);
+          group.classList.toggle('ring-[#00AEEF]', state.metronomeActive);
+        }
+        if (stageBtn) {
+          stageBtn.classList.toggle('border-[#00AEEF]', state.metronomeActive);
+        }
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function toggleMetronome(forceState) {
+        state.metronomeActive = typeof forceState === 'boolean' ? forceState : !state.metronomeActive;
+        if (metroTimerId) {
+          clearInterval(metroTimerId);
+          metroTimerId = null;
+        }
+        updateMetronomeUI();
+
+        if (state.metronomeActive) {
+          const song = getActiveSong();
+          const bpm = Math.max(30, Math.min(260, Number(song?.bpm) || 72));
+          const beatsPerBar = parseInt((song?.timeSignature || '4/4').split('/')[0], 10) || 4;
+          const intervalMs = Math.round(60000 / bpm);
+          metroBeatIndex = 0;
+
+          const tick = () => {
+            if (!state.metronomeActive) return;
+            playMetronomeClick(metroBeatIndex % beatsPerBar === 0);
+            metroBeatIndex++;
+          };
+          tick();
+          metroTimerId = setInterval(tick, intervalMs);
+          showToast(`Stage Click ON — ${bpm} BPM (${song?.timeSignature || '4/4'})`, 'cyan');
+        } else {
+          showToast('Stage Click OFF', 'amber');
+        }
+      }
+
+      function handleTapTempo() {
+        const now = performance.now();
+        if (tapTimestamps.length > 0 && now - tapTimestamps[tapTimestamps.length - 1] > 2200) {
+          tapTimestamps = [];
+        }
+        tapTimestamps.push(now);
+        if (tapTimestamps.length > 5) tapTimestamps.shift();
+
+        if (tapTimestamps.length >= 2) {
+          let sum = 0;
+          for (let i = 1; i < tapTimestamps.length; i++) {
+            sum += tapTimestamps[i] - tapTimestamps[i - 1];
+          }
+          const avgMs = sum / (tapTimestamps.length - 1);
+          const newBpm = Math.max(40, Math.min(240, Math.round(60000 / avgMs)));
+          const song = getActiveSong();
+          if (song) {
+            song.bpm = newBpm;
+            saveState();
+            renderActiveChart();
+            if (state.metronomeActive) {
+              toggleMetronome(true);
+            }
+            showToast(`Tap Tempo: ${newBpm} BPM`, 'cyan');
+          }
+        }
+      }
+
+      function copyActiveSetlistToClipboard() {
+        const songs = getActiveSetlistSongs();
+        const pl = state.playlists.find((p) => p.id === state.activePlaylistId);
+        const setTitle = pl ? pl.name : 'StageChord Setlist';
+        const lines = [`🎵 ${setTitle.toUpperCase()}`, ''];
+        songs.forEach((s, idx) => {
+          const activeKey = s.id === state.activeSongId
+            ? transposeChordSymbol(s.key, state.transpose, state.preferFlats)
+            : s.key;
+          lines.push(`${idx + 1}. ${s.title} — Key: ${activeKey} (${s.bpm || 72} BPM)`);
+        });
+        const text = lines.join('\n');
+
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(`Copied "${setTitle}" (${songs.length} songs) for band chat!`, 'cyan');
+        } catch (_) {
+          showToast('Unable to copy setlist text.', 'rose');
+        }
+        document.body.removeChild(ta);
       }
 
       // =========================================================================
@@ -3294,7 +3784,6 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           saveState();
           renderSyncTabUI();
           updateResetKeyButtonVisibility();
-          renderMasterCatalogItems();
 
           if (added > 0 || updated > 0) {
             renderAll();
@@ -3436,11 +3925,20 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           renderActiveChart();
           showToast(state.preferFlats ? 'Displaying Flats (♭)' : 'Displaying Sharps (♯)', 'cyan');
         });
+        document.getElementById('nns-toggle-btn').addEventListener('click', () => {
+          state.nashvilleMode = !state.nashvilleMode;
+          renderActiveChart();
+          showToast(
+            state.nashvilleMode ? 'Nashville Number System (1 - 4 - 5) ON' : 'Standard Chord Symbols ON',
+            'cyan'
+          );
+        });
         document.getElementById('capo-select').addEventListener('change', (e) => {
           state.capo = Number(e.target.value);
           renderActiveChart();
         });
 
+        // Commit Key (Local Device Override) & Reset to Official Master Key
         document.getElementById('commit-transpose-btn').addEventListener('click', () => {
           const song = getActiveSong();
           if (!song || state.transpose === 0) {
@@ -3475,6 +3973,41 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           updateResetKeyButtonVisibility();
           showToast(`Restored Master Key (${song.key})`, 'cyan');
         });
+
+        // Metronome, Tap Tempo, Setlist Share & Chord Diagram Modal
+        document.getElementById('chart-meta-bpm-badge').addEventListener('click', () => toggleMetronome());
+        document.getElementById('stage-hud-bpm').addEventListener('click', () => toggleMetronome());
+        document.getElementById('tap-tempo-btn').addEventListener('click', handleTapTempo);
+        document.getElementById('copy-setlist-text-btn').addEventListener('click', copyActiveSetlistToClipboard);
+
+        document.getElementById('close-chord-diagram-btn').addEventListener('click', () => {
+          document.getElementById('chord-diagram-modal').classList.add('hidden');
+        });
+        document.getElementById('chord-diagram-modal').addEventListener('click', (e) => {
+          if (e.target.id === 'chord-diagram-modal') {
+            document.getElementById('chord-diagram-modal').classList.add('hidden');
+          }
+        });
+
+        // Tablet / Mobile Touch Swipe Gestures for Hands-Free Setlist Navigation
+        let touchStartX = 0;
+        let touchStartY = 0;
+        const chartScroller = document.getElementById('chart-scroll-container');
+        chartScroller.addEventListener('touchstart', (e) => {
+          if (e.touches.length === 1) {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+          }
+        }, { passive: true });
+        chartScroller.addEventListener('touchend', (e) => {
+          if (e.changedTouches.length === 1) {
+            const dx = e.changedTouches[0].clientX - touchStartX;
+            const dy = e.changedTouches[0].clientY - touchStartY;
+            if (Math.abs(dx) > 85 && Math.abs(dx) > Math.abs(dy) * 1.8) {
+              stepSong(dx < 0 ? 1 : -1);
+            }
+          }
+        }, { passive: true });
 
         document.getElementById('autoscroll-toggle-btn').addEventListener('click', () => toggleAutoScroll());
         document.getElementById('stage-scroll-btn').addEventListener('click', () => toggleAutoScroll());
@@ -3523,10 +4056,8 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           });
         });
 
-        // MIDI & Bluetooth Modal
         document.getElementById('open-midi-modal-btn').addEventListener('click', () => {
           renderMidiMappingTable();
-          initWebMIDI();
           document.getElementById('midi-config-modal').classList.remove('hidden');
         });
         document.getElementById('close-midi-modal-btn').addEventListener('click', () => {
@@ -3537,17 +4068,13 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           state.learningSwitchId = null;
           document.getElementById('midi-config-modal').classList.add('hidden');
         });
-        document.getElementById('refresh-midi-btn').addEventListener('click', initWebMIDI);
         document.getElementById('connect-ble-midi-btn').addEventListener('click', connectBluetoothMIDI);
         document.getElementById('confirm-hid-connected-btn').addEventListener('click', () => {
-          state.hidPedalConnected = !state.hidPedalConnected;
-          updateMidiStatusBadge(state.hidPedalConnected ? 'connected' : 'ready', state.hidPedalConnected ? 'BT Connected' : 'Pedal Ready');
-          initWebMIDI();
-          showToast(
-            state.hidPedalConnected ? 'Bluetooth Keyboard B (HID) marked Connected' : 'Cleared manual BT HID indicator',
-            'cyan'
-          );
+          setHidConnectedStatus('BT Keyboard B');
+          logMidiEvent('BT Keyboard B (HID) Confirmed Active');
+          showToast('Bluetooth Keyboard B (HID) status set to Connected!', 'cyan');
         });
+        document.getElementById('refresh-midi-btn').addEventListener('click', initWebMIDI);
         document.getElementById('clear-midi-log-btn').addEventListener('click', () => {
           document.getElementById('midi-live-log').innerHTML = '';
         });
@@ -3559,7 +4086,7 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           });
           saveState();
           renderMidiMappingTable();
-          showToast('Applied M-VAVE Program Change A (PC 0–3)', 'cyan');
+          showToast('Applied M-VAVE Program Change A (PC 0–3) Preset', 'cyan');
         });
         document.getElementById('preset-mvave-cc-btn').addEventListener('click', () => {
           state.midiBindings.forEach((b, i) => {
@@ -3568,7 +4095,7 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           });
           saveState();
           renderMidiMappingTable();
-          showToast('Applied M-VAVE Custom CC Mode (CC #20–23)', 'cyan');
+          showToast('Applied M-VAVE Custom CC (#20–#23) Preset', 'cyan');
         });
         document.getElementById('preset-mvave-hid-btn').addEventListener('click', () => {
           const hidKeys = ['PageDown', 'PageUp', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyF'];
@@ -3577,10 +4104,9 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           });
           saveState();
           renderMidiMappingTable();
-          showToast('Applied Bluetooth Keyboard B (HID) Preset', 'cyan');
+          showToast('Applied Bluetooth Keyboard (HID) Preset', 'cyan');
         });
 
-        // Song Editor Modal
         document.getElementById('new-song-btn').addEventListener('click', () => openSongEditor(null));
         document.getElementById('edit-song-btn').addEventListener('click', () => openSongEditor(getActiveSong()));
         document.getElementById('close-editor-modal-btn').addEventListener('click', () => {
@@ -3601,7 +4127,7 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         document.getElementById('save-song-btn').addEventListener('click', () => {
           const title = document.getElementById('edit-title').value.trim();
           if (!title) {
-            showToast('Please enter a Song Title.', 'amber');
+            showToast('Please enter a song title.', 'amber');
             return;
           }
           const existingSong = state.editingSongId
@@ -3632,82 +4158,39 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           state.activeSongId = songData.id;
           state.transpose = 0;
           saveState();
-          renderAll();
           document.getElementById('song-editor-modal').classList.add('hidden');
+          renderAll();
           showToast(`Saved "${songData.title}"`, 'cyan');
         });
 
         document.getElementById('delete-song-in-editor-btn').addEventListener('click', () => {
+          if (!state.editingSongId) return;
           if (state.songs.length <= 1) {
-            showToast('You must keep at least one chart in the library.', 'amber');
+            showToast('At least one chart must remain in the library.', 'amber');
             return;
           }
-          const targetId = state.editingSongId;
-          openConfirm('Delete Chart', 'Permanently delete this chord chart from your library?', () => {
-            state.songs = state.songs.filter((s) => s.id !== targetId);
+          openConfirm('Delete Chord Chart', 'Permanently delete this chart from your library?', () => {
+            const delId = state.editingSongId;
+            state.songs = state.songs.filter((s) => s.id !== delId);
             state.playlists.forEach((pl) => {
-              pl.songIds = pl.songIds.filter((id) => id !== targetId);
+              pl.songIds = pl.songIds.filter((id) => id !== delId);
             });
-            state.activeSongId = state.songs[0].id;
+            if (state.activeSongId === delId) {
+              state.activeSongId = state.songs[0].id;
+            }
             saveState();
-            renderAll();
             document.getElementById('song-editor-modal').classList.add('hidden');
-            showToast('Chart deleted', 'amber');
+            renderAll();
+            showToast('Chart deleted', 'rose');
           });
         });
 
-        // PDF Export & Import
-        document.getElementById('export-song-pdf-btn').addEventListener('click', () => {
-          exportSingleSongPDF(getActiveSong());
-        });
-        document.getElementById('export-setbook-pdf-btn').addEventListener('click', exportSetbookPDF);
-
-        document.getElementById('pdf-import-input').addEventListener('change', (e) => {
-          const file = e.target.files[0];
-          if (file) handlePdfUpload(file);
-          e.target.value = '';
-        });
-
-        document.getElementById('close-pdf-import-btn').addEventListener('click', () => {
-          document.getElementById('pdf-import-modal').classList.add('hidden');
-        });
-        document.getElementById('cancel-pdf-import-btn').addEventListener('click', () => {
-          document.getElementById('pdf-import-modal').classList.add('hidden');
-        });
-        document.getElementById('pdf-auto-bracket-btn').addEventListener('click', () => {
-          const ta = document.getElementById('pdf-extracted-text');
-          ta.value = convertPlainToChordPro(ta.value);
-          showToast('Formatted sections, capitalization & chords!', 'cyan');
-        });
-        document.getElementById('save-pdf-song-btn').addEventListener('click', () => {
-          const title = document.getElementById('pdf-song-title').value.trim() || 'Imported PDF Chart';
-          const key = document.getElementById('pdf-song-key').value.trim() || 'C';
-          const content = document.getElementById('pdf-extracted-text').value;
-          const newSong = {
-            id: 'song-' + Date.now(),
-            title,
-            artist: 'Imported from PDF',
-            key,
-            bpm: 75,
-            timeSignature: '4/4',
-            notes: 'Imported via PDF reader.',
-            content,
-            updatedAt: Date.now()
-          };
-          state.songs.unshift(newSong);
-          state.activeSongId = newSong.id;
-          state.transpose = 0;
-          saveState();
-          renderAll();
-          document.getElementById('pdf-import-modal').classList.add('hidden');
-          showToast(`Imported "${title}" to library!`, 'cyan');
-        });
-
-        // Song Database Modal (Master Catalog, Smart Paste, Band Sync & Admin)
+        // Song Database Modal (Master Catalog + Smart Paste + Band Sync & Admin)
         document.getElementById('open-song-db-btn').addEventListener('click', () => {
           renderMasterCatalogItems();
           renderSyncTabUI();
           document.getElementById('song-database-modal').classList.remove('hidden');
+          if (window.lucide) window.lucide.createIcons();
         });
         document.getElementById('close-song-db-btn').addEventListener('click', () => {
           document.getElementById('song-database-modal').classList.add('hidden');
@@ -3748,21 +4231,21 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         document.getElementById('db-add-all-btn').addEventListener('click', () => {
           const catalog = getMergedMasterCatalog();
           let addedCount = 0;
-          catalog.forEach((m) => {
+          catalog.forEach((item) => {
             const exists = state.songs.some(
-              (s) => s.title.toLowerCase().trim() === m.title.toLowerCase().trim()
+              (s) => s.title.toLowerCase().trim() === item.title.toLowerCase().trim()
             );
             if (!exists) {
               state.songs.push({
                 id: 'song-' + Date.now() + '-' + Math.floor(Math.random() * 10000),
-                title: m.title,
-                artist: m.artist || '',
-                key: m.key || 'G',
-                bpm: m.bpm || 72,
-                timeSignature: m.timeSignature || '4/4',
-                notes: m.notes || '',
-                content: m.content,
-                masterBackup: { key: m.key || 'G', content: m.content },
+                title: item.title,
+                artist: item.artist || '',
+                key: item.key || 'G',
+                bpm: item.bpm || 72,
+                timeSignature: item.timeSignature || '4/4',
+                notes: item.notes || '',
+                content: item.content,
+                masterBackup: { key: item.key || 'G', content: item.content },
                 localOverride: false,
                 updatedAt: Date.now()
               });
@@ -3782,14 +4265,14 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           const title = document.getElementById('paste-song-title').value.trim();
           const raw = document.getElementById('paste-raw-content').value.trim();
           if (!title || !raw) {
-            showToast('Enter a Song Title and paste the chords/lyrics first.', 'amber');
+            showToast('Enter a Song Title and paste your chords/lyrics first.', 'amber');
             return;
           }
           const formatted = autoFormatSmartPaste(raw);
           const newSong = {
             id: 'song-' + Date.now(),
             title,
-            artist: document.getElementById('paste-song-artist').value.trim(),
+            artist: document.getElementById('paste-song-artist').value.trim() || 'Worship Chart',
             key: document.getElementById('paste-song-key').value.trim() || 'G',
             bpm: Number(document.getElementById('paste-song-bpm').value) || 72,
             timeSignature: '4/4',
@@ -3800,61 +4283,105 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           state.songs.unshift(newSong);
           state.activeSongId = newSong.id;
           state.transpose = 0;
+          saveState();
+
           document.getElementById('paste-song-title').value = '';
           document.getElementById('paste-song-artist').value = '';
           document.getElementById('paste-raw-content').value = '';
-          saveState();
-          renderAll();
           document.getElementById('song-database-modal').classList.add('hidden');
-          showToast(`Auto-formatted & added "${title}"!`, 'cyan');
+          renderAll();
+          showToast(`Auto-formatted & added "${newSong.title}"!`, 'cyan');
         });
 
-        // Sync Tab Actions
+        // Sync & Admin Controls
         document.getElementById('sync-master-now-btn').addEventListener('click', () => syncMasterLibrary(false));
         document.getElementById('export-master-library-btn').addEventListener('click', exportMasterLibraryFile);
         document.getElementById('save-sync-settings-btn').addEventListener('click', () => {
           state.syncConfig.githubRepo = document.getElementById('sync-github-repo').value.trim();
           state.syncConfig.githubToken = document.getElementById('sync-github-token').value.trim();
           saveState();
-          showToast('Saved Admin GitHub credentials on this device.', 'cyan');
+          showToast('Admin credentials saved on this device.', 'cyan');
         });
         document.getElementById('push-master-github-btn').addEventListener('click', pushMasterLibraryToGitHub);
 
-        // JSON Backup & Restore
+        document.getElementById('export-song-pdf-btn').addEventListener('click', () => exportSingleSongPDF(getActiveSong()));
+        document.getElementById('export-setbook-pdf-btn').addEventListener('click', exportSetbookPDF);
+
+        document.getElementById('pdf-import-input').addEventListener('change', (e) => {
+          if (e.target.files && e.target.files[0]) {
+            handlePdfUpload(e.target.files[0]);
+            e.target.value = '';
+          }
+        });
+        document.getElementById('close-pdf-import-btn').addEventListener('click', () => {
+          document.getElementById('pdf-import-modal').classList.add('hidden');
+        });
+        document.getElementById('cancel-pdf-import-btn').addEventListener('click', () => {
+          document.getElementById('pdf-import-modal').classList.add('hidden');
+        });
+        document.getElementById('pdf-auto-bracket-btn').addEventListener('click', () => {
+          const ta = document.getElementById('pdf-extracted-text');
+          ta.value = convertPlainToChordPro(ta.value);
+          showToast('Auto-formatted capitalization, {Sections} & chords!', 'cyan');
+        });
+        document.getElementById('save-pdf-song-btn').addEventListener('click', () => {
+          const title = document.getElementById('pdf-song-title').value.trim() || 'Imported PDF Chart';
+          const key = document.getElementById('pdf-song-key').value.trim() || 'C';
+          const content = document.getElementById('pdf-extracted-text').value;
+          const newSong = {
+            id: 'song-' + Date.now(),
+            title,
+            artist: 'Imported PDF',
+            key,
+            bpm: 75,
+            timeSignature: '4/4',
+            notes: 'Imported from PDF',
+            content,
+            updatedAt: Date.now()
+          };
+          state.songs.unshift(newSong);
+          state.activeSongId = newSong.id;
+          state.transpose = 0;
+          saveState();
+          document.getElementById('pdf-import-modal').classList.add('hidden');
+          renderAll();
+          showToast(`Imported "${title}" to library`, 'cyan');
+        });
+
         document.getElementById('export-json-btn').addEventListener('click', () => {
-          const blob = new Blob([JSON.stringify({ songs: state.songs, playlists: state.playlists, midiBindings: state.midiBindings }, null, 2)], {
-            type: 'application/json'
-          });
+          const backup = {
+            version: '3.0-chartbuilder',
+            exportedAt: new Date().toISOString(),
+            songs: state.songs,
+            playlists: state.playlists,
+            midiBindings: state.midiBindings
+          };
+          const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
           a.download = `StageChord_ChartBuilder_Backup_${new Date().toISOString().slice(0, 10)}.json`;
           a.click();
           URL.revokeObjectURL(url);
-          showToast('Downloaded JSON backup file', 'cyan');
+          showToast('Exported JSON library backup', 'cyan');
         });
 
         document.getElementById('import-json-input').addEventListener('change', (e) => {
-          const file = e.target.files[0];
+          const file = e.target.files && e.target.files[0];
           if (!file) return;
           const reader = new FileReader();
           reader.onload = (ev) => {
             try {
               const data = JSON.parse(ev.target.result);
-              if (Array.isArray(data.songs) && data.songs.length) {
-                state.songs = data.songs;
-                state.playlists = Array.isArray(data.playlists) ? data.playlists : [];
-                if (Array.isArray(data.midiBindings)) state.midiBindings = data.midiBindings;
-                state.activeSongId = state.songs[0].id;
-                state.activePlaylistId = null;
-                saveState();
-                renderAll();
-                showToast(`Loaded ${state.songs.length} charts from backup!`, 'cyan');
-              } else {
-                showToast('Invalid StageChord backup file.', 'rose');
-              }
+              if (Array.isArray(data.songs) && data.songs.length) state.songs = data.songs;
+              if (Array.isArray(data.playlists)) state.playlists = data.playlists;
+              if (Array.isArray(data.midiBindings)) state.midiBindings = data.midiBindings;
+              state.activeSongId = state.songs[0].id;
+              saveState();
+              renderAll();
+              showToast('Restored library from JSON backup!', 'cyan');
             } catch (err) {
-              showToast('Could not parse JSON file.', 'rose');
+              showToast('Invalid JSON backup file.', 'rose');
             }
           };
           reader.readAsText(file);
