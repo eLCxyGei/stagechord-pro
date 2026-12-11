@@ -1,7 +1,18 @@
 {
   "version": 1,
-  "exportedAt": 1796955875692,
+  "exportedAt": 1796957357548,
   "songs": [
+    {
+      "id": "song-1796956954944",
+      "title": "Joy to the World",
+      "artist": "Victory Worship",
+      "key": "D",
+      "bpm": 106,
+      "timeSignature": "4/4",
+      "notes": "",
+      "content": "{INTRO}\n[D]\n\n{VERSE 1}\n\n[D]Joy to the world! The [A/D]Lord is [D]come;\nLet [G]earth re[A]ceive her[Bm] King; [A/C#]     [D]  [D/F#]\nLet [G]ev'ry he[Bm]art pre[Em]pare him [D]room,\nAnd [A/D]heav'n and nature sing,\nAnd [A]heav'n and nature sing,\nAnd [Bm]heav'n, [A/C#]and  [G]heav'n and [A]nature sing.\n\n\n[D]\n\n{VERSE 2}\n[D]Joy to the earth! The [A/D]Savior [D]reigns;\nLet [G]all their [A]songs em[Bm]ploy, [A/C#]     [D]  [D/F#]\nWhile [G]fields and [Bm]floods, rocks, [Em]hills, and pla[D]ins\nRe[A/D]peat the sounding joy,\nRe[A]peat the sounding joy,\nRe[Bm]peat, [A/C#]re  -[G] peat the[A] sounding joy.\n\n\n{CHORUS}\nTo [D]us a child is [Em]born\nLet [C]all the world find joy [G/B]in  [C]him\nTo [D]us a child is [Em]born\nLet [C]all the world find joy [G/B]in  [C]him\n\n\n{VERSE 3}\n[D]He rules the world with [A/D]truth and [D]grace,\nAnd [G]makes the [A]nations pr[Bm]ove   [A/C#]     [D]  [D/F#]\nThe [G]glories [Bm]of his [Em]righteous[D]ness,\nAnd [A/D]wonders of his love,\nAnd [A]wonders of his love,\nAnd [Bm]wonde[A/C#]rs,  [G]wonders [A]of his love.\n\n\n{CHORUS}\nTo [D]us a child is [Em]born\nLet [C]all the world find joy [G/B]in  [C]him\nTo [D]us a child is [Em]born\nLet [C]all the world find joy [G/B]in  [C]him\n\n\n{INSTRUMENTAL}\n[D] [A/D]\n[D] [A/D] \n[D] [A/D] \n[D] [A/D]\n\n\n{CHORUS}\nTo [D]us a child is [Em]born\nLet [C]all the world find joy [G/B]in  [C]him\nTo [D]us a child is [Em]born\nLet [C]all the world find joy [G/B]in  [C]him",
+      "updatedAt": 1796956973630
+    },
     {
       "id": "song-1796801523356",
       "title": "Glorious Jesus",
