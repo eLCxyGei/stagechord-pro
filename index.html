@@ -234,7 +234,7 @@
       </button>
     </div>
 
-    <!-- Right: MIDI Status, Sheet Theme Toggle, Live Stage Mode -->
+    <!-- Right: MIDI Status, Sheet Theme Toggle, Settings, Live Stage Mode -->
     <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
       <!-- MIDI Status & M-VAVE Config Button -->
       <button id="open-midi-modal-btn" title="M-VAVE & MIDI Setup" class="h-9 sm:h-10 flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] transition text-xs sm:text-sm font-semibold text-[#F8FAFC]">
@@ -247,6 +247,11 @@
       <button id="theme-toggle-btn" title="Switch Chart Sheet: ChartBuilder White / Stage Dark" class="h-9 sm:h-10 flex items-center gap-1.5 px-2.5 sm:px-3 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-xs font-bold text-[#F8FAFC] transition">
         <i id="theme-icon" data-lucide="moon" class="w-4 h-4 text-[#00AEEF]"></i>
         <span id="theme-label" class="hidden xl:inline">Stage Dark</span>
+      </button>
+
+      <!-- Settings, Backup & Band Sync Button -->
+      <button id="open-settings-modal-btn" title="Settings, Backup & Band Sync" class="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-[#94A3B8] hover:text-[#00AEEF] flex items-center justify-center shrink-0 transition">
+        <i data-lucide="settings" class="w-4 h-4"></i>
       </button>
 
       <!-- Live Stage Mode Button -->
@@ -280,7 +285,7 @@
 
       <!-- SONGS TAB CONTENT -->
       <div id="sidebar-songs-view" class="flex-1 flex flex-col overflow-hidden">
-        <!-- Search & New / Import PDF / Song Database -->
+        <!-- Clean Search, New Chart & Master Song Catalog -->
         <div class="p-3 space-y-2 border-b border-[#2F3540]">
           <div class="relative">
             <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]"></i>
@@ -290,15 +295,11 @@
             <button id="new-song-btn" class="py-2 px-2.5 rounded-xl bg-[#00AEEF]/15 hover:bg-[#00AEEF]/25 border border-[#00AEEF]/40 text-[#00AEEF] font-bold text-xs flex items-center justify-center gap-1.5 transition">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i> New Chart
             </button>
-            <label for="pdf-import-input" class="cursor-pointer py-2 px-2.5 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-[#F8FAFC] font-bold text-xs flex items-center justify-center gap-1.5 transition">
-              <i data-lucide="file-up" class="w-3.5 h-3.5 text-[#00AEEF]"></i> Import PDF
-              <input id="pdf-import-input" type="file" accept="application/pdf" class="hidden" />
-            </label>
+            <button id="open-song-db-btn" class="py-2 px-2.5 rounded-xl bg-[#00AEEF] hover:bg-[#0095D9] text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
+              <i data-lucide="library" class="w-3.5 h-3.5"></i>
+              <span>Catalog (<span id="db-count-badge">16</span>)</span>
+            </button>
           </div>
-          <button id="open-song-db-btn" class="w-full py-2 px-3 rounded-xl bg-[#00AEEF] hover:bg-[#0095D9] text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
-            <i data-lucide="database" class="w-3.5 h-3.5"></i>
-            <span>Song Database (<span id="db-count-badge">16</span>)</span>
-          </button>
         </div>
 
         <!-- Song List -->
@@ -332,20 +333,12 @@
         </div>
       </div>
 
-      <!-- Bottom Data Backup & Setbook Export Footer -->
-      <div class="p-3 border-t border-[#2F3540] bg-[#16191E]/60 space-y-2">
-        <button id="export-setbook-pdf-btn" class="w-full py-2 px-3 rounded-xl bg-[#00AEEF]/15 hover:bg-[#00AEEF]/25 border border-[#00AEEF]/40 text-[#00AEEF] font-bold text-xs flex items-center justify-center gap-2 transition">
-          <i data-lucide="book-open" class="w-3.5 h-3.5"></i> Export Setlist PDF Book
+      <!-- Clean Single Settings & Admin Footer Trigger -->
+      <div class="p-3 border-t border-[#2F3540] bg-[#16191E]/60">
+        <button id="sidebar-open-settings-btn" class="w-full py-2.5 px-3 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-[#F8FAFC] hover:text-[#00AEEF] font-bold text-xs flex items-center justify-center gap-2 transition">
+          <i data-lucide="settings" class="w-3.5 h-3.5 text-[#00AEEF]"></i>
+          <span>Settings, Backup &amp; Sync</span>
         </button>
-        <div class="grid grid-cols-2 gap-2">
-          <button id="export-json-btn" class="py-1.5 px-2.5 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-[#F8FAFC] font-semibold text-[11px] flex items-center justify-center gap-1.5 transition">
-            <i data-lucide="download" class="w-3.5 h-3.5 text-[#00AEEF]"></i> Save JSON
-          </button>
-          <label for="import-json-input" class="cursor-pointer py-1.5 px-2.5 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-[#F8FAFC] font-semibold text-[11px] flex items-center justify-center gap-1.5 transition">
-            <i data-lucide="upload" class="w-3.5 h-3.5 text-[#00AEEF]"></i> Load JSON
-            <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
-          </label>
-        </div>
       </div>
     </aside>
 
@@ -601,6 +594,305 @@
   </div>
 
   <!-- ===================================================================== -->
+  <!-- MODAL 4: MUSICIAN SONG CATALOG & SMART PASTE IMPORTER                 -->
+  <!-- ===================================================================== -->
+  <div id="song-database-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5">
+    <div class="bg-[#1E2229] border border-[#2F3540] rounded-2xl w-full max-w-4xl max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Header -->
+      <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-[#2F3540] flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-[#00AEEF]/15 text-[#00AEEF] border border-[#00AEEF]/30 flex items-center justify-center shrink-0">
+            <i data-lucide="library" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-[#F8FAFC]">Song Catalog &amp; Quick Importer</h2>
+            <p class="hidden sm:block text-xs text-[#94A3B8]">Download individual songs from the Master Catalog or paste raw chord charts</p>
+          </div>
+        </div>
+        <button id="close-song-db-btn" class="p-2 rounded-xl hover:bg-[#262B33] text-[#94A3B8] hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Mode Switcher Tabs (Musician-Focused: Master Catalog & Smart Paste Only) -->
+      <div class="px-4 sm:px-5 pt-3 border-b border-[#2F3540] bg-[#16191E]/50 flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
+        <button id="db-tab-catalog-btn" class="px-3.5 py-2 rounded-t-xl text-xs font-extrabold bg-[#1E2229] text-[#00AEEF] border-t border-x border-[#2F3540] flex items-center gap-1.5 shrink-0">
+          <i data-lucide="library" class="w-3.5 h-3.5"></i> Master Catalog (<span id="db-tab-count">16</span>)
+        </button>
+        <button id="db-tab-paste-btn" class="px-3.5 py-2 rounded-t-xl text-xs font-bold text-[#94A3B8] hover:text-white flex items-center gap-1.5 shrink-0">
+          <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i> Smart Paste Song
+        </button>
+      </div>
+
+      <!-- TAB 1: BUILT-IN & ONLINE MASTER SONG CATALOG -->
+      <div id="db-catalog-view" class="flex-1 flex flex-col overflow-hidden p-4 sm:p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]"></i>
+            <input id="db-search-input" type="text" placeholder="Filter database by song title, artist, or key..." class="w-full pl-8 pr-3 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-xs text-[#F8FAFC] placeholder-[#94A3B8] focus:outline-none focus:border-[#00AEEF]" />
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="db-filter-select" class="px-3 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-xs font-bold text-[#F8FAFC] focus:outline-none focus:border-[#00AEEF]">
+              <option value="all">All Songs</option>
+              <option value="missing">Not in Library</option>
+              <option value="slow">Slow / Worship Pad (&lt; 72 BPM)</option>
+              <option value="upbeat">Mid / Upbeat (72+ BPM)</option>
+            </select>
+            <button id="db-add-all-btn" class="px-3.5 py-2 rounded-xl bg-[#00AEEF] hover:bg-[#0095D9] text-white font-extrabold text-xs flex items-center gap-1.5 shrink-0 transition">
+              <i data-lucide="download-cloud" class="w-3.5 h-3.5"></i> Add All
+            </button>
+          </div>
+        </div>
+
+        <div id="db-catalog-list" class="flex-1 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-2.5 pr-1">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- TAB 2: SMART PASTE SONG IMPORTER -->
+      <div id="db-paste-view" class="hidden flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-[#94A3B8] mb-1">Song Title *</label>
+            <input id="paste-song-title" type="text" placeholder="e.g. Great Are You Lord" class="w-full px-3 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-xs sm:text-sm text-[#F8FAFC] focus:outline-none focus:border-[#00AEEF]" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-[#94A3B8] mb-1">Artist</label>
+            <input id="paste-song-artist" type="text" placeholder="e.g. All Sons & Daughters" class="w-full px-3 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-xs sm:text-sm text-[#F8FAFC] focus:outline-none focus:border-[#00AEEF]" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-[#94A3B8] mb-1">Key</label>
+              <input id="paste-song-key" type="text" value="G" class="w-full px-2.5 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-xs sm:text-sm font-mono font-bold text-[#00AEEF]" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-[#94A3B8] mb-1">BPM</label>
+              <input id="paste-song-bpm" type="number" value="72" class="w-full px-2.5 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-xs sm:text-sm font-mono text-[#F8FAFC]" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-[#94A3B8]">Paste Raw Chords & Lyrics Below</label>
+            <span class="text-[11px] text-[#00AEEF]">Fixes capitalization, wraps {Sections} & converts chords</span>
+          </div>
+          <textarea id="paste-raw-content" rows="10" placeholder="VERSE 1&#10;G                C2&#10;YOU GIVE LIFE, YOU ARE LOVE&#10;Em7              D&#10;YOU BRING LIGHT TO THE DARKNESS..." class="w-full p-3.5 rounded-xl bg-[#16191E] border border-[#2F3540] font-mono text-xs text-[#F8FAFC] leading-relaxed focus:outline-none focus:border-[#00AEEF]"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2.5 pt-1">
+          <button id="smart-paste-save-btn" class="px-5 py-2.5 rounded-xl bg-[#00AEEF] hover:bg-[#0095D9] text-white font-extrabold text-xs flex items-center gap-1.5 shadow-lg shadow-[#00AEEF]/20 transition">
+            <i data-lucide="sparkles" class="w-4 h-4"></i> Auto-Format & Add to Library
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 5: SETTINGS, BACKUP, PDF TOOLS & BAND ADMIN                     -->
+  <!-- ===================================================================== -->
+  <div id="settings-admin-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5">
+    <div class="bg-[#1E2229] border border-[#2F3540] rounded-2xl w-full max-w-3xl max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Header -->
+      <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-[#2F3540] flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-[#00AEEF]/15 text-[#00AEEF] border border-[#00AEEF]/30 flex items-center justify-center shrink-0">
+            <i data-lucide="settings" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-[#F8FAFC]">Settings, Backup &amp; Band Sync</h2>
+            <p class="hidden sm:block text-xs text-[#94A3B8]">Manage Master Database sync, JSON backups, PDF imports/books, and stage defaults</p>
+          </div>
+        </div>
+        <button id="close-settings-modal-btn" class="p-2 rounded-xl hover:bg-[#262B33] text-[#94A3B8] hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Settings Navigation Tabs -->
+      <div class="px-4 sm:px-5 pt-3 border-b border-[#2F3540] bg-[#16191E]/50 flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
+        <button id="settings-tab-sync-btn" class="px-3.5 py-2 rounded-t-xl text-xs font-extrabold bg-[#1E2229] text-[#00AEEF] border-t border-x border-[#2F3540] flex items-center gap-1.5 shrink-0">
+          <i data-lucide="cloud-cog" class="w-3.5 h-3.5"></i> Band Sync &amp; Admin
+        </button>
+        <button id="settings-tab-backup-btn" class="px-3.5 py-2 rounded-t-xl text-xs font-bold text-[#94A3B8] hover:text-white flex items-center gap-1.5 shrink-0">
+          <i data-lucide="hard-drive" class="w-3.5 h-3.5"></i> Import, PDF &amp; Backup
+        </button>
+        <button id="settings-tab-prefs-btn" class="px-3.5 py-2 rounded-t-xl text-xs font-bold text-[#94A3B8] hover:text-white flex items-center gap-1.5 shrink-0">
+          <i data-lucide="sliders" class="w-3.5 h-3.5"></i> Stage Preferences
+        </button>
+      </div>
+
+      <!-- TAB 1: BAND SYNC & MASTER DATABASE ADMIN -->
+      <div id="settings-sync-view" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <div class="p-3.5 rounded-xl bg-[#00AEEF]/10 border border-[#00AEEF]/35 text-xs space-y-1">
+          <div class="font-extrabold text-[#00AEEF] flex items-center gap-1.5">
+            <i data-lucide="shield-check" class="w-4 h-4"></i> Safe Local-Copy Architecture
+          </div>
+          <p class="text-[#F8FAFC]/90 leading-relaxed">
+            When band members tap <strong>Commit Key</strong> or edit chords on stage, it <strong>only modifies the local copy on their own tablet</strong>—it never changes the online Master Database.
+          </p>
+        </div>
+
+        <!-- Pull Updates -->
+        <div class="p-4 rounded-xl bg-[#16191E] border border-[#2F3540] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-extrabold text-[#F8FAFC] flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span>Offline-First Master Library Sync</span>
+            </div>
+            <p id="sync-status-text" class="text-[11px] text-[#94A3B8] mt-1">
+              Loads instantly from device cache; silently fetches new Master songs without overwriting local key edits.
+            </p>
+          </div>
+          <button id="sync-master-now-btn" class="px-4 py-2 rounded-xl bg-[#00AEEF] hover:bg-[#0095D9] text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shrink-0 transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Pull New Master Songs
+          </button>
+        </div>
+
+        <!-- Admin Option 1: Download library.json -->
+        <div class="p-4 rounded-xl bg-[#16191E] border border-[#2F3540] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#00AEEF]">Admin Option 1: Export Master File (library.json)</h3>
+            <p class="text-[11px] text-[#94A3B8] mt-0.5">Download <code class="text-[#00AEEF]">library.json</code> and upload it to your GitHub root folder to publish official songs &amp; keys.</p>
+          </div>
+          <button id="export-master-library-btn" class="px-3.5 py-2 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-xs font-bold text-[#F8FAFC] flex items-center gap-1.5 shrink-0 transition">
+            <i data-lucide="file-json" class="w-3.5 h-3.5 text-[#00AEEF]"></i> Download library.json
+          </button>
+        </div>
+
+        <!-- Admin Option 2: Music Director Direct Push -->
+        <div class="p-4 rounded-xl bg-[#16191E] border border-[#2F3540] space-y-3">
+          <div>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">Admin Option 2: Music Director Direct Push (MD Device Only)</h3>
+            <p class="text-[11px] text-[#94A3B8] mt-0.5">Leave blank on band tablets. Only enter a GitHub Token on the Music Director's device to publish directly to GitHub.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-[#94A3B8] mb-1">GitHub Repo (owner/repo)</label>
+              <input id="sync-github-repo" type="text" placeholder="elcxygei/stagechord-pro" class="w-full px-3 py-2 rounded-xl bg-[#12151A] border border-[#2F3540] font-mono text-xs text-[#F8FAFC] focus:outline-none focus:border-[#00AEEF]" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-[#94A3B8] mb-1">GitHub Token (MD Device Only)</label>
+              <input id="sync-github-token" type="password" placeholder="github_pat_xxxxxxxxxxxx" class="w-full px-3 py-2 rounded-xl bg-[#12151A] border border-[#2F3540] font-mono text-xs text-[#F8FAFC] focus:outline-none focus:border-[#00AEEF]" />
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button id="save-sync-settings-btn" class="px-3.5 py-2 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-xs font-bold text-[#F8FAFC] transition">
+              Save Admin Credentials
+            </button>
+            <button id="push-master-github-btn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-sm transition">
+              <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i> Publish Official Master DB
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: IMPORT PDF, SETBOOK PDF & DEVICE JSON BACKUP -->
+      <div id="settings-backup-view" class="hidden flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Import PDF -->
+          <div class="p-4 rounded-xl bg-[#16191E] border border-[#2F3540] flex flex-col justify-between gap-3">
+            <div>
+              <h3 class="text-xs font-extrabold text-[#F8FAFC] flex items-center gap-1.5">
+                <i data-lucide="file-up" class="w-4 h-4 text-[#00AEEF]"></i> Import PDF Chord Sheet
+              </h3>
+              <p class="text-[11px] text-[#94A3B8] mt-1">Extract lyrics and auto-bracket chords from an existing PDF chart.</p>
+            </div>
+            <label for="pdf-import-input" class="cursor-pointer py-2 px-3 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-[#F8FAFC] font-bold text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="file-up" class="w-3.5 h-3.5 text-[#00AEEF]"></i> Choose PDF File
+              <input id="pdf-import-input" type="file" accept="application/pdf" class="hidden" />
+            </label>
+          </div>
+
+          <!-- Export Setlist PDF Book -->
+          <div class="p-4 rounded-xl bg-[#16191E] border border-[#2F3540] flex flex-col justify-between gap-3">
+            <div>
+              <h3 class="text-xs font-extrabold text-[#F8FAFC] flex items-center gap-1.5">
+                <i data-lucide="book-open" class="w-4 h-4 text-[#00AEEF]"></i> Export Setlist PDF Book
+              </h3>
+              <p class="text-[11px] text-[#94A3B8] mt-1">Compile all songs in your active setlist into a single printable PDF binder.</p>
+            </div>
+            <button id="export-setbook-pdf-btn" class="py-2 px-3 rounded-xl bg-[#00AEEF]/15 hover:bg-[#00AEEF]/25 border border-[#00AEEF]/40 text-[#00AEEF] font-bold text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="book-open" class="w-3.5 h-3.5"></i> Export Setlist PDF
+            </button>
+          </div>
+
+          <!-- Save Device JSON Backup -->
+          <div class="p-4 rounded-xl bg-[#16191E] border border-[#2F3540] flex flex-col justify-between gap-3">
+            <div>
+              <h3 class="text-xs font-extrabold text-[#F8FAFC] flex items-center gap-1.5">
+                <i data-lucide="download" class="w-4 h-4 text-[#00AEEF]"></i> Save Device Backup (JSON)
+              </h3>
+              <p class="text-[11px] text-[#94A3B8] mt-1">Export all local songs, custom keys, setlists, and M-VAVE pedal bindings.</p>
+            </div>
+            <button id="export-json-btn" class="py-2 px-3 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-[#F8FAFC] font-bold text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="download" class="w-3.5 h-3.5 text-[#00AEEF]"></i> Save JSON Backup
+            </button>
+          </div>
+
+          <!-- Restore Device JSON Backup -->
+          <div class="p-4 rounded-xl bg-[#16191E] border border-[#2F3540] flex flex-col justify-between gap-3">
+            <div>
+              <h3 class="text-xs font-extrabold text-[#F8FAFC] flex items-center gap-1.5">
+                <i data-lucide="upload" class="w-4 h-4 text-[#00AEEF]"></i> Restore Device Backup (JSON)
+              </h3>
+              <p class="text-[11px] text-[#94A3B8] mt-1">Load a previously saved <code class="text-[#00AEEF]">.json</code> backup file onto this tablet.</p>
+            </div>
+            <label for="import-json-input" class="cursor-pointer py-2 px-3 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-[#F8FAFC] font-bold text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="upload" class="w-3.5 h-3.5 text-[#00AEEF]"></i> Load JSON Backup
+              <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: STAGE PREFERENCES -->
+      <div id="settings-prefs-view" class="hidden flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
+        <div class="p-4 rounded-xl bg-[#16191E] border border-[#2F3540] flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-extrabold text-[#F8FAFC]">Chart Sheet Appearance</div>
+            <div class="text-[11px] text-[#94A3B8]">Switch between Classic White Sheet and low-glare Stage Dark Sheet</div>
+          </div>
+          <button id="pref-sheet-theme-btn" class="px-3.5 py-2 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-xs font-bold text-[#00AEEF] transition">
+            White Sheet
+          </button>
+        </div>
+
+        <div class="p-4 rounded-xl bg-[#16191E] border border-[#2F3540] flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-extrabold text-[#F8FAFC]">Default Chart Column Layout</div>
+            <div class="text-[11px] text-[#94A3B8]">Use 1-Column for portrait tablets or 2-Column for wide landscape screens</div>
+          </div>
+          <button id="pref-col-layout-btn" class="px-3.5 py-2 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-xs font-bold text-[#00AEEF] transition">
+            1 Column
+          </button>
+        </div>
+
+        <div class="p-4 rounded-xl bg-[#16191E] border border-[#2F3540] flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-extrabold text-[#F8FAFC]">Nashville Number System (1 - 4 - 5)</div>
+            <div class="text-[11px] text-[#94A3B8]">Display scale degree numbers instead of letter chord names</div>
+          </div>
+          <button id="pref-nns-mode-btn" class="px-3.5 py-2 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-xs font-bold text-[#94A3B8] transition">
+            Off
+          </button>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-[#16191E]/60 border border-[#2F3540] flex items-center justify-between text-[11px] text-[#94A3B8]">
+          <span>Local Device Library</span>
+          <span id="pref-library-stats" class="font-mono font-bold text-[#F8FAFC]">4 Songs • 2 Setlists</span>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="px-4 sm:px-5 py-3.5 border-t border-[#2F3540] bg-[#16191E]/80 flex justify-end">
+        <button id="done-settings-modal-btn" class="px-5 py-2 rounded-xl bg-[#00AEEF] hover:bg-[#0095D9] text-white font-extrabold text-xs transition">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
   <!-- MODAL 1: CHARTBUILDER CHORDPRO EDITOR & LIVE PREVIEW                  -->
   <!-- ===================================================================== -->
   <div id="song-editor-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5">
@@ -665,7 +957,6 @@
 
         <!-- Split Editor & Live Preview -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <!-- Left: ChordPro Textarea & Helper Tools -->
           <div class="flex flex-col">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
               <label class="text-[11px] font-bold uppercase tracking-wider text-[#94A3B8]">ChordPro Chart Content</label>
@@ -676,7 +967,6 @@
             <textarea id="edit-content" rows="12" placeholder="{Verse 1}&#10;[G]Amazing [G7]grace, how [C]sweet the [G]sound&#10;That [G]saved a [Em]wretch like [D]me..." class="w-full flex-1 p-3.5 rounded-xl bg-[#16191E] border border-[#2F3540] font-mono text-xs sm:text-sm text-[#F8FAFC] leading-relaxed focus:outline-none focus:border-[#00AEEF]"></textarea>
           </div>
 
-          <!-- Right: ChartBuilder White Sheet Live Preview -->
           <div class="flex flex-col">
             <div class="flex items-center justify-between mb-1.5">
               <span class="text-[11px] font-bold uppercase tracking-wider text-[#00AEEF] flex items-center gap-1">
@@ -875,173 +1165,6 @@
       <div class="px-4 sm:px-5 py-3.5 border-t border-[#2F3540] bg-[#16191E]/70 flex justify-end gap-2.5">
         <button id="cancel-pdf-import-btn" class="px-4 py-2 rounded-xl bg-[#262B33] hover:bg-[#2F3540] text-xs font-bold text-[#F8FAFC] border border-[#2F3540]">Cancel</button>
         <button id="save-pdf-song-btn" class="px-5 py-2 rounded-xl bg-[#00AEEF] hover:bg-[#0095D9] text-white text-xs font-extrabold">Add to Song Library</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- MODAL 4: MASTER SONG DATABASE, SMART PASTE & BAND SYNC                -->
-  <!-- ===================================================================== -->
-  <div id="song-database-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5">
-    <div class="bg-[#1E2229] border border-[#2F3540] rounded-2xl w-full max-w-4xl max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden">
-      <!-- Header -->
-      <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-[#2F3540] flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-[#00AEEF]/15 text-[#00AEEF] border border-[#00AEEF]/30 flex items-center justify-center shrink-0">
-            <i data-lucide="database" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <h2 class="text-base sm:text-lg font-extrabold text-[#F8FAFC]">Song Database & Quick Importer</h2>
-            <p class="hidden sm:block text-xs text-[#94A3B8]">Download individual songs from the Master Catalog, paste raw charts, or manage Band Sync</p>
-          </div>
-        </div>
-        <button id="close-song-db-btn" class="p-2 rounded-xl hover:bg-[#262B33] text-[#94A3B8] hover:text-white transition">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <!-- Mode Switcher Tabs -->
-      <div class="px-4 sm:px-5 pt-3 border-b border-[#2F3540] bg-[#16191E]/50 flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
-        <button id="db-tab-catalog-btn" class="px-3.5 py-2 rounded-t-xl text-xs font-extrabold bg-[#1E2229] text-[#00AEEF] border-t border-x border-[#2F3540] flex items-center gap-1.5 shrink-0">
-          <i data-lucide="library" class="w-3.5 h-3.5"></i> Master Catalog (<span id="db-tab-count">16</span>)
-        </button>
-        <button id="db-tab-paste-btn" class="px-3.5 py-2 rounded-t-xl text-xs font-bold text-[#94A3B8] hover:text-white flex items-center gap-1.5 shrink-0">
-          <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i> Smart Paste Song
-        </button>
-        <button id="db-tab-sync-btn" class="px-3.5 py-2 rounded-t-xl text-xs font-bold text-[#94A3B8] hover:text-white flex items-center gap-1.5 shrink-0">
-          <i data-lucide="cloud-cog" class="w-3.5 h-3.5"></i> Band Sync &amp; Admin
-        </button>
-      </div>
-
-      <!-- TAB 1: BUILT-IN & ONLINE MASTER SONG CATALOG -->
-      <div id="db-catalog-view" class="flex-1 flex flex-col overflow-hidden p-4 sm:p-5 space-y-3">
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-          <div class="relative flex-1">
-            <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]"></i>
-            <input id="db-search-input" type="text" placeholder="Filter database by song title, artist, or key..." class="w-full pl-8 pr-3 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-xs text-[#F8FAFC] placeholder-[#94A3B8] focus:outline-none focus:border-[#00AEEF]" />
-          </div>
-          <div class="flex items-center gap-2">
-            <select id="db-filter-select" class="px-3 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-xs font-bold text-[#F8FAFC] focus:outline-none focus:border-[#00AEEF]">
-              <option value="all">All Songs</option>
-              <option value="missing">Not in Library</option>
-              <option value="slow">Slow / Worship Pad (&lt; 72 BPM)</option>
-              <option value="upbeat">Mid / Upbeat (72+ BPM)</option>
-            </select>
-            <button id="db-add-all-btn" class="px-3.5 py-2 rounded-xl bg-[#00AEEF] hover:bg-[#0095D9] text-white font-extrabold text-xs flex items-center gap-1.5 shrink-0 transition">
-              <i data-lucide="download-cloud" class="w-3.5 h-3.5"></i> Add All
-            </button>
-          </div>
-        </div>
-
-        <div id="db-catalog-list" class="flex-1 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-2.5 pr-1">
-          <!-- Populated dynamically -->
-        </div>
-      </div>
-
-      <!-- TAB 2: SMART PASTE SONG IMPORTER -->
-      <div id="db-paste-view" class="hidden flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-          <div class="sm:col-span-2">
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-[#94A3B8] mb-1">Song Title *</label>
-            <input id="paste-song-title" type="text" placeholder="e.g. Great Are You Lord" class="w-full px-3 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-xs sm:text-sm text-[#F8FAFC] focus:outline-none focus:border-[#00AEEF]" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-[#94A3B8] mb-1">Artist</label>
-            <input id="paste-song-artist" type="text" placeholder="e.g. All Sons & Daughters" class="w-full px-3 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-xs sm:text-sm text-[#F8FAFC] focus:outline-none focus:border-[#00AEEF]" />
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-[11px] font-bold uppercase tracking-wider text-[#94A3B8] mb-1">Key</label>
-              <input id="paste-song-key" type="text" value="G" class="w-full px-2.5 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-xs sm:text-sm font-mono font-bold text-[#00AEEF]" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold uppercase tracking-wider text-[#94A3B8] mb-1">BPM</label>
-              <input id="paste-song-bpm" type="number" value="72" class="w-full px-2.5 py-2 rounded-xl bg-[#16191E] border border-[#2F3540] text-xs sm:text-sm font-mono text-[#F8FAFC]" />
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="text-[11px] font-bold uppercase tracking-wider text-[#94A3B8]">Paste Raw Chords & Lyrics Below</label>
-            <span class="text-[11px] text-[#00AEEF]">Fixes capitalization, wraps {Sections} & converts chords</span>
-          </div>
-          <textarea id="paste-raw-content" rows="10" placeholder="VERSE 1&#10;G                C2&#10;YOU GIVE LIFE, YOU ARE LOVE&#10;Em7              D&#10;YOU BRING LIGHT TO THE DARKNESS..." class="w-full p-3.5 rounded-xl bg-[#16191E] border border-[#2F3540] font-mono text-xs text-[#F8FAFC] leading-relaxed focus:outline-none focus:border-[#00AEEF]"></textarea>
-        </div>
-
-        <div class="flex justify-end gap-2.5 pt-1">
-          <button id="smart-paste-save-btn" class="px-5 py-2.5 rounded-xl bg-[#00AEEF] hover:bg-[#0095D9] text-white font-extrabold text-xs flex items-center gap-1.5 shadow-lg shadow-[#00AEEF]/20 transition">
-            <i data-lucide="sparkles" class="w-4 h-4"></i> Auto-Format & Add to Library
-          </button>
-        </div>
-      </div>
-
-      <!-- TAB 3: TEAM SYNC & MASTER DATABASE (OFFLINE-FIRST) -->
-      <div id="db-sync-view" class="hidden flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
-        <!-- Read-Only Protection Notice -->
-        <div class="p-3.5 rounded-xl bg-[#00AEEF]/10 border border-[#00AEEF]/35 text-xs space-y-1">
-          <div class="font-extrabold text-[#00AEEF] flex items-center gap-1.5">
-            <i data-lucide="shield-check" class="w-4 h-4"></i> Safe Local-Copy Architecture
-          </div>
-          <p class="text-[#F8FAFC]/90 leading-relaxed">
-            When band members tap <strong>Commit Key</strong> or edit chords on stage, it <strong>only modifies the local copy on their own tablet</strong>—it never changes the online Master Database. Band members can also download or reset individual songs anytime from the <strong>Master Catalog</strong> tab.
-          </p>
-        </div>
-
-        <!-- Status & Instant Pull Bar -->
-        <div class="p-4 rounded-xl bg-[#16191E] border border-[#2F3540] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <div class="text-xs font-extrabold text-[#F8FAFC] flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-              <span>Offline-First Master Library Sync</span>
-            </div>
-            <p id="sync-status-text" class="text-[11px] text-[#94A3B8] mt-1">
-              Loads instantly from device cache; silently fetches new Master songs without overwriting your local key adjustments.
-            </p>
-          </div>
-          <button id="sync-master-now-btn" class="px-4 py-2 rounded-xl bg-[#00AEEF] hover:bg-[#0095D9] text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shrink-0 transition">
-            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Pull New Master Songs
-          </button>
-        </div>
-
-        <!-- Option A: Zero-Token Master File Export -->
-        <div class="p-4 rounded-xl bg-[#16191E] border border-[#2F3540] space-y-2.5">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#00AEEF]">Admin Option 1: Export Master File (library.json)</h3>
-              <p class="text-[11px] text-[#94A3B8] mt-0.5">Download <code class="text-[#00AEEF]">library.json</code> from your master device and upload it to your GitHub root folder to publish official songs &amp; keys.</p>
-            </div>
-            <button id="export-master-library-btn" class="px-3.5 py-2 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-xs font-bold text-[#F8FAFC] flex items-center gap-1.5 shrink-0 transition">
-              <i data-lucide="file-json" class="w-3.5 h-3.5 text-[#00AEEF]"></i> Download library.json
-            </button>
-          </div>
-        </div>
-
-        <!-- Option B: Direct 1-Click Push from Music Director Device -->
-        <div class="p-4 rounded-xl bg-[#16191E] border border-[#2F3540] space-y-3">
-          <div>
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">Admin Option 2: Music Director Direct Push (MD Device Only)</h3>
-            <p class="text-[11px] text-[#94A3B8] mt-0.5">Leave blank on band tablets. Only enter a GitHub Token on the Music Director's device to publish official updates directly to GitHub.</p>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-[10px] font-bold uppercase tracking-wider text-[#94A3B8] mb-1">GitHub Repo (owner/repo)</label>
-              <input id="sync-github-repo" type="text" placeholder="elcxygei/stagechord-pro" class="w-full px-3 py-2 rounded-xl bg-[#12151A] border border-[#2F3540] font-mono text-xs text-[#F8FAFC] focus:outline-none focus:border-[#00AEEF]" />
-            </div>
-            <div>
-              <label class="block text-[10px] font-bold uppercase tracking-wider text-[#94A3B8] mb-1">GitHub Token (MD Device Only)</label>
-              <input id="sync-github-token" type="password" placeholder="ghp_xxxxxxxxxxxx" class="w-full px-3 py-2 rounded-xl bg-[#12151A] border border-[#2F3540] font-mono text-xs text-[#F8FAFC] focus:outline-none focus:border-[#00AEEF]" />
-            </div>
-          </div>
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <button id="save-sync-settings-btn" class="px-3.5 py-2 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-xs font-bold text-[#F8FAFC] transition">
-              Save Admin Credentials
-            </button>
-            <button id="push-master-github-btn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-sm transition">
-              <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i> Publish Official Master DB
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   </div>
@@ -1699,8 +1822,8 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         const rightGrp = document.getElementById('toolbar-right-group');
         if (!ribbon || !leftGrp || !rightGrp) return;
 
-        const forceTwoRows = state.sidebarOpen && window.innerWidth < 1380;
-        if (forceTwoRows) {
+        const isCompactSplit = state.sidebarOpen && window.innerWidth < 1280;
+        if (isCompactSplit) {
           ribbon.className = 'border-b border-[#2F3540] bg-[#262B33] px-2.5 sm:px-4 py-2 flex flex-col gap-2 shrink-0 z-10';
           leftGrp.className = 'flex items-center justify-between gap-1.5 w-full';
           rightGrp.className = 'flex items-center justify-between gap-1.5 w-full';
@@ -1716,37 +1839,7 @@ You laid [Bb]down Your life, that I would [Eb]be set free
       // =========================================================================
       // 4. LOCALSTORAGE PERSISTENCE
       // =========================================================================
-      function loadState() {
-        try {
-          const saved = localStorage.getItem('stagechord_chartbuilder_v2');
-          if (saved) {
-            const parsed = JSON.parse(saved);
-            state.songs = Array.isArray(parsed.songs) && parsed.songs.length ? parsed.songs : structuredClone(DEFAULT_SONGS);
-            state.playlists = Array.isArray(parsed.playlists) ? parsed.playlists : structuredClone(DEFAULT_PLAYLISTS);
-            state.activeSongId = parsed.activeSongId || state.songs[0].id;
-            state.activePlaylistId = parsed.activePlaylistId || null;
-            state.fontSize = parsed.fontSize || 20;
-            state.columns = parsed.columns || 1;
-            state.chartTheme = parsed.chartTheme || 'light';
-            state.scrollSpeed = parsed.scrollSpeed || 3;
-            state.midiBindings = Array.isArray(parsed.midiBindings) && parsed.midiBindings.length
-              ? parsed.midiBindings
-              : structuredClone(DEFAULT_MIDI_BINDINGS);
-            if (parsed.syncConfig) {
-              state.syncConfig = { ...state.syncConfig, ...parsed.syncConfig };
-            }
-          } else {
-            state.songs = structuredClone(DEFAULT_SONGS);
-            state.playlists = structuredClone(DEFAULT_PLAYLISTS);
-            state.midiBindings = structuredClone(DEFAULT_MIDI_BINDINGS);
-          }
-        } catch (err) {
-          console.error('Error loading saved state:', err);
-          state.songs = structuredClone(DEFAULT_SONGS);
-          state.playlists = structuredClone(DEFAULT_PLAYLISTS);
-          state.midiBindings = structuredClone(DEFAULT_MIDI_BINDINGS);
-        }
-      }
+      const STORAGE_KEY = 'stagechord_chartbuilder_v5';
 
       function saveState() {
         try {
@@ -1759,17 +1852,50 @@ You laid [Bb]down Your life, that I would [Eb]be set free
             columns: state.columns,
             chartTheme: state.chartTheme,
             scrollSpeed: state.scrollSpeed,
+            nashvilleMode: state.nashvilleMode,
             midiBindings: state.midiBindings,
             syncConfig: state.syncConfig
           };
-          localStorage.setItem('stagechord_chartbuilder_v2', JSON.stringify(payload));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
         } catch (err) {
-          console.error('Error saving state:', err);
+          console.warn('Could not save state to localStorage:', err);
+        }
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const saved = JSON.parse(raw);
+            state.songs = Array.isArray(saved.songs) && saved.songs.length ? saved.songs : structuredClone(DEFAULT_SONGS);
+            state.playlists = Array.isArray(saved.playlists) ? saved.playlists : structuredClone(DEFAULT_PLAYLISTS);
+            state.activeSongId = saved.activeSongId || state.songs[0].id;
+            state.activePlaylistId = saved.activePlaylistId || null;
+            state.fontSize = Number(saved.fontSize) || 20;
+            state.columns = saved.columns === 2 ? 2 : 1;
+            state.chartTheme = saved.chartTheme === 'dark' ? 'dark' : 'light';
+            state.scrollSpeed = Number(saved.scrollSpeed) || 3;
+            state.nashvilleMode = Boolean(saved.nashvilleMode);
+            state.midiBindings = Array.isArray(saved.midiBindings) && saved.midiBindings.length
+              ? saved.midiBindings
+              : structuredClone(DEFAULT_MIDI_BINDINGS);
+            if (saved.syncConfig && typeof saved.syncConfig === 'object') {
+              state.syncConfig = { ...state.syncConfig, ...saved.syncConfig };
+            }
+          } else {
+            state.songs = structuredClone(DEFAULT_SONGS);
+            state.playlists = structuredClone(DEFAULT_PLAYLISTS);
+            state.midiBindings = structuredClone(DEFAULT_MIDI_BINDINGS);
+          }
+        } catch (err) {
+          state.songs = structuredClone(DEFAULT_SONGS);
+          state.playlists = structuredClone(DEFAULT_PLAYLISTS);
+          state.midiBindings = structuredClone(DEFAULT_MIDI_BINDINGS);
         }
       }
 
       // =========================================================================
-      // 5. MUSIC THEORY, TRANSPOSITION & NASHVILLE NUMBER ENGINE
+      // 5. MUSIC THEORY & CHROMATIC TRANSPOSITION ENGINE
       // =========================================================================
       const SHARP_NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
       const FLAT_NOTES  = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -1788,16 +1914,19 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         'B': 11, 'Cb': 11
       };
 
-      function transposeNoteRoot(root, semitones, useFlats) {
-        if (!(root in NOTE_TO_INDEX)) return root;
-        const idx = (NOTE_TO_INDEX[root] + semitones + 120) % 12;
-        return useFlats ? FLAT_NOTES[idx] : SHARP_NOTES[idx];
+      function transposeNoteName(note, semitones, useFlats) {
+        if (!note || NOTE_TO_INDEX[note] === undefined) return note;
+        const idx = NOTE_TO_INDEX[note];
+        const newIdx = ((idx + semitones) % 12 + 12) % 12;
+        return useFlats ? FLAT_NOTES[newIdx] : SHARP_NOTES[newIdx];
       }
 
       function transposeChordSymbol(chord, semitones, useFlats) {
         if (!chord) return chord;
-        return chord.replace(/([A-G][#b]?)/g, (match) => {
-          return transposeNoteRoot(match, semitones, useFlats);
+        return chord.replace(/^([A-G][#b]?)([^\/]*)(?:\/([A-G][#b]?))?$/, (_, root, suffix, bass) => {
+          const newRoot = transposeNoteName(root, semitones, useFlats);
+          const newBass = bass ? '/' + transposeNoteName(bass, semitones, useFlats) : '';
+          return newRoot + (suffix || '') + newBass;
         });
       }
 
@@ -4116,6 +4245,7 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           document.getElementById('song-editor-modal').classList.add('hidden');
         });
         document.getElementById('edit-content').addEventListener('input', updateEditorLivePreview);
+        document.getElementById('edit-key').addEventListener('change', updateEditorLivePreview);
 
         document.getElementById('convert-plain-to-chordpro-btn').addEventListener('click', () => {
           const ta = document.getElementById('edit-content');
@@ -4150,45 +4280,52 @@ You laid [Bb]down Your life, that I would [Eb]be set free
 
           if (state.editingSongId) {
             const idx = state.songs.findIndex((s) => s.id === state.editingSongId);
-            if (idx >= 0) state.songs[idx] = songData;
+            if (idx !== -1) state.songs[idx] = songData;
+            showToast(`Updated "${title}"`, 'cyan');
           } else {
             state.songs.unshift(songData);
+            state.activeSongId = songData.id;
+            state.transpose = 0;
+            showToast(`Added "${title}" to library`, 'cyan');
           }
 
-          state.activeSongId = songData.id;
-          state.transpose = 0;
           saveState();
           document.getElementById('song-editor-modal').classList.add('hidden');
           renderAll();
-          showToast(`Saved "${songData.title}"`, 'cyan');
+          updateResetKeyButtonVisibility();
         });
 
         document.getElementById('delete-song-in-editor-btn').addEventListener('click', () => {
           if (!state.editingSongId) return;
           if (state.songs.length <= 1) {
-            showToast('At least one chart must remain in the library.', 'amber');
+            showToast('Keep at least one song in your library.', 'amber');
             return;
           }
-          openConfirm('Delete Chord Chart', 'Permanently delete this chart from your library?', () => {
-            const delId = state.editingSongId;
-            state.songs = state.songs.filter((s) => s.id !== delId);
-            state.playlists.forEach((pl) => {
-              pl.songIds = pl.songIds.filter((id) => id !== delId);
-            });
-            if (state.activeSongId === delId) {
-              state.activeSongId = state.songs[0].id;
+          const targetSong = state.songs.find((s) => s.id === state.editingSongId);
+          openConfirm(
+            'Delete Chord Chart',
+            `Permanently remove "${targetSong ? targetSong.title : 'this song'}" from your local library?`,
+            () => {
+              const delId = state.editingSongId;
+              state.songs = state.songs.filter((s) => s.id !== delId);
+              state.playlists.forEach((pl) => {
+                pl.songIds = pl.songIds.filter((id) => id !== delId);
+              });
+              if (state.activeSongId === delId) {
+                state.activeSongId = state.songs[0].id;
+                state.transpose = 0;
+              }
+              saveState();
+              document.getElementById('song-editor-modal').classList.add('hidden');
+              renderAll();
+              showToast('Chart deleted', 'amber');
             }
-            saveState();
-            document.getElementById('song-editor-modal').classList.add('hidden');
-            renderAll();
-            showToast('Chart deleted', 'rose');
-          });
+          );
         });
 
-        // Song Database Modal (Master Catalog + Smart Paste + Band Sync & Admin)
+        // Song Catalog Modal (Master Catalog + Smart Paste)
         document.getElementById('open-song-db-btn').addEventListener('click', () => {
           renderMasterCatalogItems();
-          renderSyncTabUI();
           document.getElementById('song-database-modal').classList.remove('hidden');
           if (window.lucide) window.lucide.createIcons();
         });
@@ -4199,30 +4336,96 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         document.getElementById('db-tab-catalog-btn').addEventListener('click', () => {
           document.getElementById('db-catalog-view').classList.remove('hidden');
           document.getElementById('db-paste-view').classList.add('hidden');
-          document.getElementById('db-sync-view').classList.add('hidden');
           document.getElementById('db-tab-catalog-btn').className = 'px-3.5 py-2 rounded-t-xl text-xs font-extrabold bg-[#1E2229] text-[#00AEEF] border-t border-x border-[#2F3540] flex items-center gap-1.5 shrink-0';
           document.getElementById('db-tab-paste-btn').className = 'px-3.5 py-2 rounded-t-xl text-xs font-bold text-[#94A3B8] hover:text-white flex items-center gap-1.5 shrink-0';
-          document.getElementById('db-tab-sync-btn').className = 'px-3.5 py-2 rounded-t-xl text-xs font-bold text-[#94A3B8] hover:text-white flex items-center gap-1.5 shrink-0';
           renderMasterCatalogItems();
         });
 
         document.getElementById('db-tab-paste-btn').addEventListener('click', () => {
           document.getElementById('db-paste-view').classList.remove('hidden');
           document.getElementById('db-catalog-view').classList.add('hidden');
-          document.getElementById('db-sync-view').classList.add('hidden');
           document.getElementById('db-tab-paste-btn').className = 'px-3.5 py-2 rounded-t-xl text-xs font-extrabold bg-[#1E2229] text-[#00AEEF] border-t border-x border-[#2F3540] flex items-center gap-1.5 shrink-0';
           document.getElementById('db-tab-catalog-btn').className = 'px-3.5 py-2 rounded-t-xl text-xs font-bold text-[#94A3B8] hover:text-white flex items-center gap-1.5 shrink-0';
-          document.getElementById('db-tab-sync-btn').className = 'px-3.5 py-2 rounded-t-xl text-xs font-bold text-[#94A3B8] hover:text-white flex items-center gap-1.5 shrink-0';
         });
 
-        document.getElementById('db-tab-sync-btn').addEventListener('click', () => {
-          document.getElementById('db-sync-view').classList.remove('hidden');
-          document.getElementById('db-catalog-view').classList.add('hidden');
-          document.getElementById('db-paste-view').classList.add('hidden');
-          document.getElementById('db-tab-sync-btn').className = 'px-3.5 py-2 rounded-t-xl text-xs font-extrabold bg-[#1E2229] text-[#00AEEF] border-t border-x border-[#2F3540] flex items-center gap-1.5 shrink-0';
-          document.getElementById('db-tab-catalog-btn').className = 'px-3.5 py-2 rounded-t-xl text-xs font-bold text-[#94A3B8] hover:text-white flex items-center gap-1.5 shrink-0';
-          document.getElementById('db-tab-paste-btn').className = 'px-3.5 py-2 rounded-t-xl text-xs font-bold text-[#94A3B8] hover:text-white flex items-center gap-1.5 shrink-0';
+        // Settings, Backup & Band Sync Modal
+        function refreshSettingsPrefsUI() {
+          const sheetBtn = document.getElementById('pref-sheet-theme-btn');
+          const colBtn = document.getElementById('pref-col-layout-btn');
+          const nnsBtn = document.getElementById('pref-nns-mode-btn');
+          const statsEl = document.getElementById('pref-library-stats');
+          if (sheetBtn) sheetBtn.textContent = state.chartTheme === 'light' ? 'White Sheet' : 'Stage Dark';
+          if (colBtn) colBtn.textContent = state.columns === 2 ? '2 Columns' : '1 Column';
+          if (nnsBtn) {
+            nnsBtn.textContent = state.nashvilleMode ? 'ON (1-4-5)' : 'Off';
+            nnsBtn.className = state.nashvilleMode
+              ? 'px-3.5 py-2 rounded-xl bg-[#00AEEF] text-white text-xs font-extrabold transition'
+              : 'px-3.5 py-2 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-xs font-bold text-[#94A3B8] transition';
+          }
+          if (statsEl) {
+            statsEl.textContent = `${state.songs.length} Songs • ${state.playlists.length} Setlists`;
+          }
+        }
+
+        function openSettingsModal(defaultTab = 'sync') {
           renderSyncTabUI();
+          refreshSettingsPrefsUI();
+          switchSettingsTab(defaultTab);
+          document.getElementById('settings-admin-modal').classList.remove('hidden');
+          if (window.lucide) window.lucide.createIcons();
+        }
+
+        function switchSettingsTab(tab) {
+          const views = {
+            sync: document.getElementById('settings-sync-view'),
+            backup: document.getElementById('settings-backup-view'),
+            prefs: document.getElementById('settings-prefs-view')
+          };
+          const tabs = {
+            sync: document.getElementById('settings-tab-sync-btn'),
+            backup: document.getElementById('settings-tab-backup-btn'),
+            prefs: document.getElementById('settings-tab-prefs-btn')
+          };
+          Object.keys(views).forEach((k) => {
+            if (views[k]) views[k].classList.toggle('hidden', k !== tab);
+            if (tabs[k]) {
+              tabs[k].className = k === tab
+                ? 'px-3.5 py-2 rounded-t-xl text-xs font-extrabold bg-[#1E2229] text-[#00AEEF] border-t border-x border-[#2F3540] flex items-center gap-1.5 shrink-0'
+                : 'px-3.5 py-2 rounded-t-xl text-xs font-bold text-[#94A3B8] hover:text-white flex items-center gap-1.5 shrink-0';
+            }
+          });
+        }
+
+        document.getElementById('open-settings-modal-btn').addEventListener('click', () => openSettingsModal('sync'));
+        document.getElementById('sidebar-open-settings-btn').addEventListener('click', () => openSettingsModal('sync'));
+        document.getElementById('close-settings-modal-btn').addEventListener('click', () => {
+          document.getElementById('settings-admin-modal').classList.add('hidden');
+        });
+        document.getElementById('done-settings-modal-btn').addEventListener('click', () => {
+          document.getElementById('settings-admin-modal').classList.add('hidden');
+        });
+        document.getElementById('settings-tab-sync-btn').addEventListener('click', () => switchSettingsTab('sync'));
+        document.getElementById('settings-tab-backup-btn').addEventListener('click', () => switchSettingsTab('backup'));
+        document.getElementById('settings-tab-prefs-btn').addEventListener('click', () => {
+          refreshSettingsPrefsUI();
+          switchSettingsTab('prefs');
+        });
+
+        document.getElementById('pref-sheet-theme-btn').addEventListener('click', () => {
+          handleSheetThemeSwitch();
+          refreshSettingsPrefsUI();
+        });
+        document.getElementById('pref-col-layout-btn').addEventListener('click', () => {
+          state.columns = state.columns === 1 ? 2 : 1;
+          saveState();
+          renderActiveChart();
+          refreshSettingsPrefsUI();
+        });
+        document.getElementById('pref-nns-mode-btn').addEventListener('click', () => {
+          state.nashvilleMode = !state.nashvilleMode;
+          saveState();
+          renderActiveChart();
+          refreshSettingsPrefsUI();
         });
 
         document.getElementById('db-search-input').addEventListener('input', renderMasterCatalogItems);
