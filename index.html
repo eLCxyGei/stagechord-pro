@@ -712,6 +712,9 @@
         </button>
       </div>
 
+      <!-- Inline Feedback Banner Inside Settings Modal -->
+      <div id="settings-inline-status" class="hidden mx-4 sm:mx-5 mt-3 px-3.5 py-2 rounded-xl border text-xs font-bold"></div>
+
       <!-- TAB 1: BAND SYNC & MASTER DATABASE ADMIN -->
       <div id="settings-sync-view" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
         <div class="p-3.5 rounded-xl bg-[#00AEEF]/10 border border-[#00AEEF]/35 text-xs space-y-1">
@@ -788,9 +791,9 @@
               </h3>
               <p class="text-[11px] text-[#94A3B8] mt-1">Extract lyrics and auto-bracket chords from an existing PDF chart.</p>
             </div>
-            <label for="pdf-import-input" class="cursor-pointer py-2 px-3 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-[#F8FAFC] font-bold text-xs flex items-center justify-center gap-1.5 transition">
+            <label for="pdf-import-input" class="relative cursor-pointer py-2 px-3 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-[#F8FAFC] font-bold text-xs flex items-center justify-center gap-1.5 transition">
               <i data-lucide="file-up" class="w-3.5 h-3.5 text-[#00AEEF]"></i> Choose PDF File
-              <input id="pdf-import-input" type="file" accept="application/pdf" class="hidden" />
+              <input id="pdf-import-input" type="file" accept="application/pdf" class="sr-only" />
             </label>
           </div>
 
@@ -828,9 +831,9 @@
               </h3>
               <p class="text-[11px] text-[#94A3B8] mt-1">Load a previously saved <code class="text-[#00AEEF]">.json</code> backup file onto this tablet.</p>
             </div>
-            <label for="import-json-input" class="cursor-pointer py-2 px-3 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-[#F8FAFC] font-bold text-xs flex items-center justify-center gap-1.5 transition">
+            <label for="import-json-input" class="relative cursor-pointer py-2 px-3 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-[#F8FAFC] font-bold text-xs flex items-center justify-center gap-1.5 transition">
               <i data-lucide="upload" class="w-3.5 h-3.5 text-[#00AEEF]"></i> Load JSON Backup
-              <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
+              <input id="import-json-input" type="file" accept=".json,application/json" class="sr-only" />
             </label>
           </div>
         </div>
@@ -1742,7 +1745,6 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         activePlaylistId: null,
         transpose: 0,
         preferFlats: false,
-        nashvilleMode: false,
         capo: 0,
         fontSize: 20,
         columns: 1,
@@ -1750,6 +1752,7 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         stageMode: false,
         autoScroll: false,
         scrollSpeed: 3,
+        nashvilleMode: false,
         metronomeActive: false,
         midiBindings: [],
         learningSwitchId: null,
@@ -1771,11 +1774,14 @@ You laid [Bb]down Your life, that I would [Eb]be set free
 
       async function requestScreenWakeLock() {
         try {
-          if ('wakeLock' in navigator && document.visibilityState === 'visible') {
+          if ('wakeLock' in navigator && !wakeLockSentinel) {
             wakeLockSentinel = await navigator.wakeLock.request('screen');
+            wakeLockSentinel.addEventListener('release', () => {
+              wakeLockSentinel = null;
+            });
           }
         } catch (_) {
-          // Gracefully ignore if unsupported
+          // Ignore if blocked by browser battery saver
         }
       }
 
@@ -1817,21 +1823,18 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         const availWidth = mainArea && mainArea.clientWidth > 0 ? mainArea.clientWidth : window.innerWidth;
 
         if (availWidth >= 1060) {
-          // Wide landscape (enough room for single-row studio ribbon)
           ribbon.className = 'border-b border-[#2F3540] bg-[#262B33] px-4 lg:px-5 py-2 flex flex-row items-center justify-between gap-2 shrink-0 z-10';
           leftGrp.className = 'flex items-center justify-start gap-2 w-auto';
           rightGrp.className = 'flex items-center justify-end gap-2 w-auto';
           if (fullCommitLabel) fullCommitLabel.className = 'inline';
           if (shortCommitLabel) shortCommitLabel.className = 'hidden';
         } else if (availWidth >= 560) {
-          // Landscape tablet with sidebar open (~860-960px) or portrait tablet without sidebar (~768px)
           ribbon.className = 'border-b border-[#2F3540] bg-[#262B33] px-3 sm:px-4 py-2 flex flex-col gap-2 shrink-0 z-10';
           leftGrp.className = 'flex items-center justify-between gap-1.5 w-full';
           rightGrp.className = 'flex items-center justify-between gap-1.5 w-full';
           if (fullCommitLabel) fullCommitLabel.className = 'inline';
           if (shortCommitLabel) shortCommitLabel.className = 'hidden';
         } else {
-          // Portrait tablet with sidebar open (~440-520px) or phone screen
           ribbon.className = 'border-b border-[#2F3540] bg-[#262B33] px-2.5 py-2 flex flex-col gap-1.5 shrink-0 z-10';
           leftGrp.className = 'flex flex-wrap items-center justify-between gap-1.5 w-full';
           rightGrp.className = 'flex flex-wrap items-center justify-between gap-1.5 w-full';
@@ -3865,6 +3868,24 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         }
       }
 
+      function setSettingsStatus(message, tone = 'cyan') {
+        const el = document.getElementById('settings-inline-status');
+        if (!el) return;
+        if (!message) {
+          el.classList.add('hidden');
+          return;
+        }
+        const styles = {
+          cyan: 'bg-[#00AEEF]/15 border-[#00AEEF]/40 text-[#00AEEF]',
+          emerald: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300',
+          amber: 'bg-amber-500/15 border-amber-500/40 text-amber-300',
+          rose: 'bg-rose-500/15 border-rose-500/40 text-rose-300'
+        };
+        el.className = `mx-4 sm:mx-5 mt-3 px-3.5 py-2 rounded-xl border text-xs font-bold ${styles[tone] || styles.cyan}`;
+        el.textContent = message;
+        el.classList.remove('hidden');
+      }
+
       function exportMasterLibraryFile() {
         const payload = buildMasterLibraryPayload();
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -3872,15 +3893,29 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         const a = document.createElement('a');
         a.href = url;
         a.download = 'library.json';
+        document.body.appendChild(a);
         a.click();
+        document.body.removeChild(a);
         URL.revokeObjectURL(url);
+        setSettingsStatus(`Downloaded library.json (${payload.songs.length} songs). Upload it to your GitHub root folder.`, 'emerald');
       }
 
       async function syncMasterLibrary(silent = true) {
+        const statusEl = document.getElementById('sync-status-text');
+        if (!silent) {
+          setSettingsStatus('Checking Master Database (library.json)...', 'cyan');
+          if (statusEl) statusEl.textContent = 'Checking Master Database for new songs...';
+        }
         try {
           const url = `${state.syncConfig.remoteUrl || './library.json'}?t=${Date.now()}`;
           const res = await fetch(url, { cache: 'no-store' });
-          if (!res.ok) return;
+          if (!res.ok) {
+            if (!silent) {
+              setSettingsStatus('No library.json found on server yet.', 'amber');
+              if (statusEl) statusEl.textContent = 'No library.json found on server yet.';
+            }
+            return;
+          }
           const remote = await res.json();
           if (!remote || !Array.isArray(remote.songs)) return;
 
@@ -3934,20 +3969,32 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           const totalLoaded = added + updated;
           if (totalLoaded > 0) {
             showToast(`Loaded (${totalLoaded}) song(s)`, 'cyan', true);
+            if (!silent) {
+              setSettingsStatus(`Loaded (${totalLoaded}) song(s) from Master Database.`, 'emerald');
+            }
+          } else if (!silent) {
+            setSettingsStatus(`Master Catalog is up to date (${remote.songs.length} Master songs checked; local key edits preserved).`, 'emerald');
           }
         } catch (_) {
-          // Offline — continue running seamlessly from local cache
+          if (!silent) {
+            setSettingsStatus('Offline — running from local stage cache.', 'amber');
+            if (statusEl) statusEl.textContent = 'Offline — running from fast local stage cache.';
+          }
         }
       }
 
       async function pushMasterLibraryToGitHub() {
         const repo = (document.getElementById('sync-github-repo')?.value || state.syncConfig.githubRepo || '').trim();
         const token = (document.getElementById('sync-github-token')?.value || state.syncConfig.githubToken || '').trim();
-        if (!repo || !token) return;
+        if (!repo || !token) {
+          setSettingsStatus('Admin Only: Enter both GitHub Repo (owner/repo) and GitHub Token first.', 'amber');
+          return;
+        }
 
         state.syncConfig.githubRepo = repo;
         state.syncConfig.githubToken = token;
         saveState();
+        setSettingsStatus(`Publishing ${state.songs.length} charts to ${repo}...`, 'cyan');
 
         const apiUrl = `https://api.github.com/repos/${repo}/contents/library.json`;
         try {
@@ -3996,8 +4043,10 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           saveState();
           renderSyncTabUI();
           updateResetKeyButtonVisibility();
+          setSettingsStatus(`Published ${state.songs.length} official charts to ${repo}!`, 'emerald');
         } catch (err) {
           console.error('GitHub Sync Error:', err);
+          setSettingsStatus(`Publish failed: ${err.message}`, 'rose');
         }
       }
 
@@ -4023,6 +4072,7 @@ You laid [Bb]down Your life, that I would [Eb]be set free
       function openSettingsModal(initialTab = 'sync') {
         const modal = document.getElementById('settings-admin-modal');
         if (!modal) return;
+        setSettingsStatus('');
 
         const tabs = [
           { key: 'sync', btnId: 'settings-tab-sync-btn', viewId: 'settings-sync-view' },
@@ -4277,6 +4327,7 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           state.syncConfig.githubToken = (document.getElementById('sync-github-token')?.value || '').trim();
           saveState();
           renderSyncTabUI();
+          setSettingsStatus('Admin credentials saved to this device.', 'emerald');
         });
         on('push-master-github-btn', 'click', pushMasterLibraryToGitHub);
 
@@ -4288,7 +4339,10 @@ You laid [Bb]down Your life, that I would [Eb]be set free
             e.target.value = '';
           }
         });
-        on('export-setbook-pdf-btn', 'click', exportSetbookPDF);
+        on('export-setbook-pdf-btn', 'click', () => {
+          exportSetbookPDF();
+          setSettingsStatus(`Exported Setlist PDF Book (${getActiveSetlistSongs().length} charts).`, 'emerald');
+        });
 
         on('export-json-btn', 'click', () => {
           const backup = {
@@ -4302,8 +4356,11 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           const a = document.createElement('a');
           a.href = url;
           a.download = `StageChord_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a);
           a.click();
+          document.body.removeChild(a);
           URL.revokeObjectURL(url);
+          setSettingsStatus(`Saved JSON backup (${state.songs.length} songs, ${state.playlists.length} setlists).`, 'emerald');
         });
 
         on('import-json-input', 'change', (e) => {
@@ -4325,7 +4382,7 @@ You laid [Bb]down Your life, that I would [Eb]be set free
               document.getElementById('settings-admin-modal')?.classList.add('hidden');
               showToast(`Loaded (${state.songs.length}) song(s)`, 'cyan', true);
             } catch (_) {
-              // Ignore malformed JSON
+              setSettingsStatus('Invalid JSON backup file.', 'rose');
             }
           };
           reader.readAsText(file);
