@@ -395,21 +395,21 @@
             </select>
           </div>
 
-          <!-- Commit Key Button (Saves to this device only) -->
+          <!-- Commit Key Button (Saves transposed key to this device only) -->
           <button id="commit-transpose-btn" title="Save transposed key to this device only" class="h-9 sm:h-10 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 rounded-xl bg-[#00AEEF]/15 hover:bg-[#00AEEF]/25 border border-[#00AEEF]/40 text-[#00AEEF] text-xs font-bold transition shrink-0">
             <i data-lucide="check" class="w-3.5 h-3.5"></i>
-            <span id="commit-key-label-full" class="hidden sm:inline">Commit Key</span>
-            <span id="commit-key-label-short" class="sm:hidden">Save</span>
+            <span id="commit-key-label-full" class="inline">Commit Key</span>
+            <span id="commit-key-label-short" class="hidden">Save</span>
           </button>
 
-          <!-- Restore Official Master Key Button (Appears when local device key was modified) -->
+          <!-- Restore Official Master Key Button -->
           <button id="reset-master-key-btn" title="Restore original Master Database key on this device" class="hidden h-9 sm:h-10 flex items-center justify-center gap-1.5 px-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold transition shrink-0">
             <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
             <span class="hidden md:inline">Reset Key</span>
           </button>
         </div>
 
-        <!-- ROW 2 (Portrait) / RIGHT GROUP (Landscape): Auto-Scroll, Font Zoom, Columns, PDF, Edit -->
+        <!-- ROW 2 (Portrait / Tablet w/ Sidebar) / RIGHT GROUP (Wide Landscape): Auto-Scroll, Font Zoom, Columns, PDF/Edit or Exit Stage -->
         <div id="toolbar-right-group" class="flex items-center justify-between lg:justify-end gap-1.5 sm:gap-2 w-full lg:w-auto">
           <!-- Auto-Scroll Controls (Uniform h-9 sm:h-10) -->
           <div class="h-9 sm:h-10 flex items-center gap-1.5 bg-[#1E2229] border border-[#2F3540] rounded-xl p-1 flex-1 sm:flex-initial min-w-0">
@@ -433,8 +433,8 @@
             </button>
           </div>
 
-          <!-- Export Single Song PDF & Edit Chart (Uniform h-9 sm:h-10) -->
-          <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Export Single Song PDF & Edit Chart (Replaced by EXIT STAGE in Live Stage Mode) -->
+          <div id="ribbon-edit-pdf-group" class="flex items-center gap-1.5 shrink-0">
             <button id="export-song-pdf-btn" title="Export Current Chart to PDF" class="h-9 sm:h-10 px-2.5 sm:px-3 rounded-xl bg-[#1E2229] hover:bg-[#2F3540] border border-[#2F3540] text-xs font-bold text-[#F8FAFC] flex items-center gap-1.5 transition">
               <i data-lucide="file-down" class="w-3.5 h-3.5 text-[#00AEEF]"></i>
               <span class="hidden md:inline">PDF</span>
@@ -446,6 +446,13 @@
               <span class="sm:hidden">Edit</span>
             </button>
           </div>
+
+          <!-- Exit Stage Button (Visible in Live Stage Mode in place of PDF & Edit Chart) -->
+          <button id="exit-stage-mode-btn" title="Exit Fullscreen Live Stage Mode" class="hidden h-9 sm:h-10 px-3 sm:px-3.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs items-center gap-1.5 shadow-lg shrink-0 transition">
+            <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">EXIT STAGE</span>
+            <span class="sm:hidden">EXIT</span>
+          </button>
         </div>
       </div>
 
@@ -463,14 +470,9 @@
       <!-- LIVE STAGE FLOATING HUD (Portrait & Landscape Adaptive) -->
       <div id="live-stage-hud" class="hidden bg-[#1E2229] border-b border-[#00AEEF]/50 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 z-30">
         <div class="flex items-center gap-2.5 min-w-0">
-          <button id="exit-stage-mode-btn" class="h-9 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-lg shrink-0">
-            <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
-            <span class="hidden sm:inline">EXIT STAGE</span>
-            <span class="sm:hidden">EXIT</span>
-          </button>
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <span id="stage-hud-title" class="font-extrabold text-sm sm:text-lg text-[#F8FAFC] truncate max-w-[160px] sm:max-w-xs">Song Title</span>
+              <span id="stage-hud-title" class="font-extrabold text-sm sm:text-lg text-[#F8FAFC] truncate max-w-[180px] sm:max-w-xs">Song Title</span>
               <span id="stage-hud-key" class="px-2 py-0.5 rounded-md bg-[#00AEEF]/20 text-[#00AEEF] border border-[#00AEEF]/40 font-mono font-bold text-xs shrink-0">Key: G</span>
               <button id="stage-hud-bpm" title="Click to Start/Stop Stage Metronome" class="px-2 py-0.5 rounded-md bg-[#262B33] hover:bg-[#2F3540] text-[#F8FAFC] border border-[#2F3540] font-mono font-bold text-xs flex items-center gap-1.5 shrink-0 transition cursor-pointer">
                 <span id="stage-bpm-dot" class="w-2 h-2 rounded-full bg-[#00AEEF] beat-active"></span>
@@ -481,7 +483,7 @@
           </div>
         </div>
 
-        <!-- Next Up Banner & Quick Stage Controls -->
+        <!-- Next Up Banner & Quick Sheet Theme Control -->
         <div class="flex items-center gap-2 shrink-0">
           <button id="stage-theme-quick-btn" class="h-9 px-2.5 sm:px-3 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] text-xs font-bold text-[#F8FAFC] flex items-center gap-1.5">
             <i data-lucide="contrast" class="w-3.5 h-3.5 text-[#00AEEF]"></i>
@@ -489,16 +491,11 @@
           </button>
           <div id="next-up-banner" class="flex items-center gap-1.5 sm:gap-2 px-2.5 py-1 rounded-xl bg-[#262B33] border border-[#2F3540]">
             <span class="hidden md:inline text-[10px] font-bold uppercase tracking-wider text-[#94A3B8]">Next Up:</span>
-            <span id="next-up-title" class="hidden sm:inline text-xs font-bold text-[#00AEEF] truncate max-w-[120px]">Goodness of God</span>
+            <span id="next-up-title" class="hidden sm:inline text-xs font-bold text-[#00AEEF] truncate max-w-[140px]">Goodness of God</span>
             <button id="stage-next-btn" class="h-7 px-2.5 rounded-lg bg-[#00AEEF] text-white font-extrabold text-[11px] hover:bg-[#0095D9] flex items-center gap-1">
               Next <i data-lucide="skip-forward" class="w-3 h-3"></i>
             </button>
           </div>
-          <button id="stage-scroll-btn" class="h-9 px-3 rounded-xl bg-[#00AEEF] hover:bg-[#0095D9] text-white font-extrabold text-xs flex items-center gap-1.5">
-            <i data-lucide="play" class="w-3.5 h-3.5"></i>
-            <span class="hidden sm:inline">Auto-Scroll</span>
-            <span class="sm:hidden">Scroll</span>
-          </button>
         </div>
       </div>
 
@@ -2623,8 +2620,10 @@ You laid [Bb]down Your life, that I would [Eb]be set free
             const target = document.getElementById(btn.dataset.jumpSec);
             const scroller = document.getElementById('chart-scroll-container');
             if (target && scroller) {
-              const topPos = target.offsetTop - 90;
-              scroller.scrollTo({ top: Math.max(0, topPos), behavior: 'smooth' });
+              const scrollerRect = scroller.getBoundingClientRect();
+              const targetRect = target.getBoundingClientRect();
+              const exactTop = scroller.scrollTop + (targetRect.top - scrollerRect.top) - 16;
+              scroller.scrollTo({ top: Math.max(0, exactTop), behavior: 'smooth' });
               target.classList.remove('section-highlight-flash');
               void target.offsetWidth;
               target.classList.add('section-highlight-flash');
@@ -2680,18 +2679,15 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         state.autoScroll = typeof forceState === 'boolean' ? forceState : !state.autoScroll;
         const btn = document.getElementById('autoscroll-toggle-btn');
         const icon = document.getElementById('autoscroll-icon');
-        const stageBtn = document.getElementById('stage-scroll-btn');
 
         if (state.autoScroll) {
           btn.classList.add('ring-2', 'ring-[#00AEEF]');
           icon.setAttribute('data-lucide', 'pause');
-          stageBtn.innerHTML = '<i data-lucide="pause" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Pause Scroll</span><span class="sm:hidden">Pause</span>';
           lastScrollTimestamp = performance.now();
           autoScrollRafId = requestAnimationFrame(autoScrollStep);
         } else {
           btn.classList.remove('ring-2', 'ring-[#00AEEF]');
           icon.setAttribute('data-lucide', 'play');
-          stageBtn.innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Auto-Scroll</span><span class="sm:hidden">Scroll</span>';
           if (autoScrollRafId) cancelAnimationFrame(autoScrollRafId);
         }
         if (window.lucide) window.lucide.createIcons();
@@ -3278,13 +3274,21 @@ You laid [Bb]down Your life, that I would [Eb]be set free
       function toggleStageMode(force) {
         state.stageMode = typeof force === 'boolean' ? force : !state.stageMode;
         const navbar = document.getElementById('top-navbar');
-        const ribbon = document.getElementById('stage-control-ribbon');
+        const editPdfGroup = document.getElementById('ribbon-edit-pdf-group');
+        const exitStageBtn = document.getElementById('exit-stage-mode-btn');
         const hud = document.getElementById('live-stage-hud');
 
         if (state.stageMode) {
           navbar.classList.add('hidden');
           setSidebarOpen(false);
-          ribbon.classList.add('hidden');
+          if (editPdfGroup) {
+            editPdfGroup.classList.add('hidden');
+            editPdfGroup.classList.remove('flex');
+          }
+          if (exitStageBtn) {
+            exitStageBtn.classList.remove('hidden');
+            exitStageBtn.classList.add('flex');
+          }
           hud.classList.remove('hidden');
           if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
             document.documentElement.requestFullscreen().catch(() => {});
@@ -3293,12 +3297,20 @@ You laid [Bb]down Your life, that I would [Eb]be set free
           showToast('LIVE STAGE MODE — Song Map & Pedals Ready', 'cyan');
         } else {
           navbar.classList.remove('hidden');
-          ribbon.classList.remove('hidden');
+          if (editPdfGroup) {
+            editPdfGroup.classList.remove('hidden');
+            editPdfGroup.classList.add('flex');
+          }
+          if (exitStageBtn) {
+            exitStageBtn.classList.add('hidden');
+            exitStageBtn.classList.remove('flex');
+          }
           hud.classList.add('hidden');
           if (document.fullscreenElement && document.exitFullscreen) {
             document.exitFullscreen().catch(() => {});
           }
         }
+        updateToolbarLayout();
       }
 
       function openSongEditor(songToEdit = null) {
@@ -4176,7 +4188,6 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         }, { passive: true });
 
         document.getElementById('autoscroll-toggle-btn').addEventListener('click', () => toggleAutoScroll());
-        document.getElementById('stage-scroll-btn').addEventListener('click', () => toggleAutoScroll());
         document.getElementById('autoscroll-speed-slider').addEventListener('input', (e) => {
           state.scrollSpeed = Number(e.target.value);
           document.getElementById('autoscroll-speed-val').textContent = `${state.scrollSpeed}x`;
