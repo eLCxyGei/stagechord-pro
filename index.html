@@ -212,7 +212,7 @@
           <span class="font-extrabold tracking-tight text-sm sm:text-lg text-[#F8FAFC] leading-none truncate">
             StageChord
           </span>
-          <span class="px-2 py-0.5 rounded-md bg-[#1e2021] border border-[#2F3540] font-extrabold tracking-tight text-xs sm:text-sm text-[#CBD5E1] leading-none shrink-0">
+          <span class="hidden sm:inline-block px-2 py-0.5 rounded-md bg-[#1e2021] border border-[#2F3540] font-extrabold tracking-tight text-xs sm:text-sm text-[#CBD5E1] leading-none shrink-0">
             ChartBuilder
           </span>
         </div>
@@ -239,7 +239,7 @@
       <!-- MIDI Status & M-VAVE Config Button -->
       <button id="open-midi-modal-btn" title="M-VAVE & MIDI Setup" class="h-9 sm:h-10 flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 rounded-xl bg-[#262B33] hover:bg-[#2F3540] border border-[#2F3540] transition text-xs sm:text-sm font-semibold text-[#F8FAFC]">
         <span id="midi-status-dot" class="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#00AEEF] shrink-0"></span>
-        <span id="midi-status-label" class="inline text-[11px] sm:text-xs font-bold">Pedal Ready</span>
+        <span id="midi-status-label" class="hidden md:inline text-[11px] sm:text-xs font-bold">Pedal Ready</span>
         <i data-lucide="sliders-horizontal" class="w-4 h-4 text-[#00AEEF]"></i>
       </button>
 
@@ -343,7 +343,7 @@
     </aside>
 
     <!-- CENTER STAGE WORKSPACE -->
-    <main id="stage-main-area" class="flex-1 flex flex-col overflow-hidden bg-[#16191E] relative">
+    <main id="stage-main-area" class="flex-1 min-w-0 flex flex-col overflow-hidden bg-[#16191E] relative">
 
       <!-- =================================================================== -->
       <!-- SCALED & PROPORTIONALLY SPACED TOP FUNCTION TOOLBAR (#262B33)       -->
@@ -398,8 +398,8 @@
           <!-- Commit Key Button (Saves to this device only) -->
           <button id="commit-transpose-btn" title="Save transposed key to this device only" class="h-9 sm:h-10 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 rounded-xl bg-[#00AEEF]/15 hover:bg-[#00AEEF]/25 border border-[#00AEEF]/40 text-[#00AEEF] text-xs font-bold transition shrink-0">
             <i data-lucide="check" class="w-3.5 h-3.5"></i>
-            <span class="hidden sm:inline">Commit Key</span>
-            <span class="sm:hidden">Save Key</span>
+            <span id="commit-key-label-full" class="hidden sm:inline">Commit Key</span>
+            <span id="commit-key-label-short" class="sm:hidden">Save</span>
           </button>
 
           <!-- Restore Official Master Key Button (Appears when local device key was modified) -->
@@ -1817,20 +1817,37 @@ You laid [Bb]down Your life, that I would [Eb]be set free
       }
 
       function updateToolbarLayout() {
+        const mainArea = document.getElementById('stage-main-area');
         const ribbon = document.getElementById('stage-control-ribbon');
         const leftGrp = document.getElementById('toolbar-left-group');
         const rightGrp = document.getElementById('toolbar-right-group');
+        const fullCommitLabel = document.getElementById('commit-key-label-full');
+        const shortCommitLabel = document.getElementById('commit-key-label-short');
         if (!ribbon || !leftGrp || !rightGrp) return;
 
-        const isCompactSplit = state.sidebarOpen && window.innerWidth < 1280;
-        if (isCompactSplit) {
-          ribbon.className = 'border-b border-[#2F3540] bg-[#262B33] px-2.5 sm:px-4 py-2 flex flex-col gap-2 shrink-0 z-10';
+        const availWidth = mainArea && mainArea.clientWidth > 0 ? mainArea.clientWidth : window.innerWidth;
+
+        if (availWidth >= 1060) {
+          // Wide landscape (enough room for single-row studio ribbon)
+          ribbon.className = 'border-b border-[#2F3540] bg-[#262B33] px-4 lg:px-5 py-2 flex flex-row items-center justify-between gap-2 shrink-0 z-10';
+          leftGrp.className = 'flex items-center justify-start gap-2 w-auto';
+          rightGrp.className = 'flex items-center justify-end gap-2 w-auto';
+          if (fullCommitLabel) fullCommitLabel.className = 'inline';
+          if (shortCommitLabel) shortCommitLabel.className = 'hidden';
+        } else if (availWidth >= 560) {
+          // Landscape tablet with sidebar open (~860-960px) or portrait tablet without sidebar (~768px)
+          ribbon.className = 'border-b border-[#2F3540] bg-[#262B33] px-3 sm:px-4 py-2 flex flex-col gap-2 shrink-0 z-10';
           leftGrp.className = 'flex items-center justify-between gap-1.5 w-full';
           rightGrp.className = 'flex items-center justify-between gap-1.5 w-full';
+          if (fullCommitLabel) fullCommitLabel.className = 'inline';
+          if (shortCommitLabel) shortCommitLabel.className = 'hidden';
         } else {
-          ribbon.className = 'border-b border-[#2F3540] bg-[#262B33] px-2.5 sm:px-4 lg:px-5 py-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 shrink-0 z-10';
-          leftGrp.className = 'flex items-center justify-between lg:justify-start gap-1.5 sm:gap-2 w-full lg:w-auto';
-          rightGrp.className = 'flex items-center justify-between lg:justify-end gap-1.5 sm:gap-2 w-full lg:w-auto';
+          // Portrait tablet with sidebar open (~440-520px) or phone screen
+          ribbon.className = 'border-b border-[#2F3540] bg-[#262B33] px-2.5 py-2 flex flex-col gap-1.5 shrink-0 z-10';
+          leftGrp.className = 'flex flex-wrap items-center justify-between gap-1.5 w-full';
+          rightGrp.className = 'flex flex-wrap items-center justify-between gap-1.5 w-full';
+          if (fullCommitLabel) fullCommitLabel.className = 'hidden';
+          if (shortCommitLabel) shortCommitLabel.className = 'inline';
         }
       }
 
@@ -1854,6 +1871,7 @@ You laid [Bb]down Your life, that I would [Eb]be set free
             scrollSpeed: state.scrollSpeed,
             nashvilleMode: state.nashvilleMode,
             midiBindings: state.midiBindings,
+            remoteCatalog: state.remoteCatalog,
             syncConfig: state.syncConfig
           };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
@@ -1876,6 +1894,7 @@ You laid [Bb]down Your life, that I would [Eb]be set free
             state.chartTheme = saved.chartTheme === 'dark' ? 'dark' : 'light';
             state.scrollSpeed = Number(saved.scrollSpeed) || 3;
             state.nashvilleMode = Boolean(saved.nashvilleMode);
+            state.remoteCatalog = Array.isArray(saved.remoteCatalog) ? saved.remoteCatalog : [];
             state.midiBindings = Array.isArray(saved.midiBindings) && saved.midiBindings.length
               ? saved.midiBindings
               : structuredClone(DEFAULT_MIDI_BINDINGS);
@@ -2302,6 +2321,13 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         const container = document.getElementById('song-list-container');
         const search = (document.getElementById('song-search-input').value || '').toLowerCase();
         document.getElementById('song-count-badge').textContent = state.songs.length;
+
+        // Keep Master Catalog count badge accurate immediately on app boot & sync
+        const catalogCount = getMergedMasterCatalog().length;
+        const dbSideBadge = document.getElementById('db-count-badge');
+        const dbTabBadge = document.getElementById('db-tab-count');
+        if (dbSideBadge) dbSideBadge.textContent = catalogCount;
+        if (dbTabBadge) dbTabBadge.textContent = catalogCount;
 
         const filtered = state.songs.filter((s) =>
           s.title.toLowerCase().includes(search) ||
@@ -3681,6 +3707,11 @@ You laid [Bb]down Your life, that I would [Eb]be set free
         SONG_DATABASE_CATALOG.forEach((s) => {
           map.set(s.title.toLowerCase().trim(), { ...s, source: 'Built-In' });
         });
+        (state.songs || []).forEach((s) => {
+          if (s && s.title && !map.has(s.title.toLowerCase().trim())) {
+            map.set(s.title.toLowerCase().trim(), { ...s, source: 'Library' });
+          }
+        });
         (state.remoteCatalog || []).forEach((s) => {
           if (s && s.title) {
             map.set(s.title.toLowerCase().trim(), { ...s, source: 'Online Master' });
@@ -3997,6 +4028,12 @@ You laid [Bb]down Your life, that I would [Eb]be set free
       // 13. EVENT LISTENERS WIRING
       // =========================================================================
       function bindEvents() {
+        const mainStageArea = document.getElementById('stage-main-area');
+        if (mainStageArea && window.ResizeObserver) {
+          const ro = new ResizeObserver(() => updateToolbarLayout());
+          ro.observe(mainStageArea);
+        }
+
         document.getElementById('toggle-sidebar-btn').addEventListener('click', () => {
           setSidebarOpen(!state.sidebarOpen);
         });
